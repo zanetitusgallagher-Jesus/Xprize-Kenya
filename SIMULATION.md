@@ -8,22 +8,23 @@ Each model takes placement (each skill checked separately with 4 items; an area 
 
 | Model child | Items answered | Teaching items on skills already known | All items on known skills (incl. reviews) | Skills mastered | Independent | Practising or learning | Not started | Reviews | Remediation turns | Plug-in game rounds | Days ended early | Skills skipped by "show me first" |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| No knowledge yet | 720 | 0% | 0% | 13 | 8 | 1 | 5 | 40 | 0 | 54 | 0 | 0 |
-| Knows letters, cannot blend | 720 | 0% | 6% | 17 | 5 | 0 | 5 | 56 | 0 | 59 | 0 | 1 |
-| Decodes short words | 700 | 1% | 30% | 22 | 5 | 0 | 0 | 95 | 0 | 64 | 1 | 4 |
-| Reads sentences | 643 | 4% | 49% | 25 | 2 | 0 | 0 | 105 | 0 | 56 | 10 | 9 |
-| Strong (knows nearly everything) | 596 | 9% | 85% | 25 | 2 | 0 | 0 | 113 | 0 | 54 | 13 | 17 |
+| No knowledge yet | 720 | 0% | 0% | 10 | 10 | 1 | 6 | 39 | 2 | 54 | 0 | 0 |
+| Knows letters, cannot blend | 720 | 0% | 4% | 11 | 10 | 0 | 6 | 51 | 0 | 58 | 0 | 2 |
+| Decodes short words | 704 | 5% | 27% | 20 | 7 | 0 | 0 | 73 | 0 | 57 | 2 | 8 |
+| Reads sentences | 652 | 11% | 47% | 22 | 5 | 0 | 0 | 85 | 0 | 55 | 7 | 13 |
+| Strong (knows nearly everything) | 561 | 11% | 79% | 25 | 2 | 0 | 0 | 95 | 0 | 51 | 13 | 19 |
 
 ## Checks
 
 | Check | Result | Detail |
 |---|---|---|
 | No skill is introduced before its prerequisites are independent | pass | no violations |
-| No skill reaches mastered in one sitting (simulation) | pass | every mastered skill had answers on 2 or more days |
+| No skill reaches mastered in one sitting (simulation) | pass | every mastered skill had answers on 3 or more days |
 | 30 right answers in one day do not give mastery (unit test) | pass | state after 30 right on one day: independent |
-| The same answers spread over 2 days do give mastery (unit test) | pass | state: mastered |
+| Right answers on only 2 days do not give mastery (unit test) | pass | state: independent |
+| The same answers spread over 3 days, the last 2 days after the first, do give mastery (unit test) | pass | state: mastered |
 | No reading story uses an untaught word | pass | 85 words checked |
-| Near-zero teaching time on skills the child already knew (target: under 10% of items, spaced reviews not counted) | pass | No knowledge yet: 0%; Knows letters, cannot blend: 0%; Decodes short words: 1%; Reads sentences: 4%; Strong (knows nearly everything): 9% |
+| Near-zero teaching time on skills the child already knew (target: under 10% of items, spaced reviews not counted) | **finding** (see notes) | No knowledge yet: 0%; Knows letters, cannot blend: 0%; Decodes short words: 5%; Reads sentences: 11%; Strong (knows nearly everything): 11% |
 | A skill is first practised only after its prerequisites are independent (reviews of a skill whose prerequisite slipped are allowed) | pass | see the first check |
 
 ## Notes

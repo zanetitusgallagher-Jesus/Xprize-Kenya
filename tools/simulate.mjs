@@ -34,11 +34,13 @@ function simulate(name, model) {
     if (!right) h[id][h[id].length - 1] = [day(d), 1, 1];                      /* after the hint ladder the child gets it, hinted */
     p[id] = Math.min(.97, p[id] + (right ? .015 : .035));                      /* practice helps, a hint helps more */
     firstDay[id] = firstDay[id] ?? d; last[id] = d; log.items++; if (known.has(id)) { log.onKnown++; if (!answer.review) log.onKnownNew++; }
-    const s = st(id); if (s >= 4 && masteredOn[id] == null) { masteredOn[id] = d; const days = new Set(h[id].slice(-5).map(x => x[0])); if (days.size < 2) log.oneSitting.push(id); }
+    const s = st(id); if (s >= 4 && masteredOn[id] == null) { masteredOn[id] = d; const days = new Set(h[id].slice(-10).filter(x => x[1] && !x[2]).map(x => x[0])); if (days.size < 3) log.oneSitting.push(id); }
     return right; };
   const missesIn5 = id => { const l = h[id].slice(-5); return l.filter(x => x[2]).length; };
   /* placement: each skill checked separately with 4 new items, in order; an area opens only when its prerequisites passed at 80%+ */
-  for (const id of ORDER) { if (!G[id].pre.every(q => st(q) >= 3)) continue; let r = 0; for (let k = 0; k < 4; k++) if (rnd() < model(id)) r++; if (r === 4) { for (let k = 0; k < 4; k++) h[id].push([day(0), 1, 0]); last[id] = 0; } }
+  /* Dec 2026: Somo has no placement quiz at the start any more (every child starts at the first Internalize step);
+     set PLACEMENT=1 to model the old placement */
+  if (process.env.PLACEMENT) for (const id of ORDER) { if (!G[id].pre.every(q => st(q) >= 3)) continue; let r = 0; for (let k = 0; k < 5; k++) if (rnd() < model(id)) r++; if (r === 5) { for (let k = 0; k < 5; k++) h[id].push([day(0), 1, 0]); last[id] = 0; } }
   const placedIndependent = IDS.filter(id => st(id) >= 3);
   const REV = [1, 2, 4, 7, 14];
   for (let d = 1; d <= 30; d++) {
@@ -52,9 +54,9 @@ function simulate(name, model) {
       if (!skill) { const due = IDS.filter(id => st(id) >= 3 && last[id] != null && d - last[id] >= REV[Math.min(REV.length - 1, Math.floor(h[id].length / 3))]); if (due.length) { skill = due[0]; why = 'review'; } }
       /* 3. the next skill whose prerequisites are all independent, not yet independent itself */
       if (!skill) { skill = ORDER.find(id => st(id) < 3 && prereqOk(id)); why = 'next';
-        /* show me first (in Somo since Nov 20): a new skill starts with 4 questions, no hints; 4 of 4 skips the teaching; 2 misses end it */
-        if (skill && firstDay[skill] == null && !checked.has(skill)) { checked.add(skill); let r = 0, miss = 0, n = 0; while (n < 4 && miss < 2 && budget > 0) { n++; budget--; const ok = rnd() < p[skill]; log.items++; log.checkItems++; if (ok) r++; else miss++; }
-          if (r === 4) { for (let k = 0; k < 4; k++) h[skill].push([day(d), 1, 0]); last[skill] = d; firstDay[skill] = d; log.skippedByCheck++; continue; } } }
+        /* show me first (in Somo since Nov 20; 5 questions since Dec 2026): a new skill starts with 5 questions, no hints; 5 of 5 skips the lesson and games, 4 of 5 skips the lesson the teaching; 2 misses end it */
+        if (skill && firstDay[skill] == null && !checked.has(skill)) { checked.add(skill); let r = 0, miss = 0, n = 0; while (n < 5 && miss < 2 && budget > 0) { n++; budget--; const ok = rnd() < p[skill]; log.items++; log.checkItems++; if (ok) r++; else miss++; }
+          if (r >= 4 && n === 5) { for (let k = 0; k < 5; k++) h[skill].push([day(d), 1, k < r ? 0 : 1]); last[skill] = d; firstDay[skill] = d; log.skippedByCheck++; continue; } } }
       if (!skill) { log.endedEarly++; break; }           /* nothing new and nothing due: the session ends early (less screen time) */
       if (firstDay[skill] == null && !prereqOk(skill) && why !== 'remediation') log.violations.push(`${skill} on day ${d} before ${G[skill].pre.filter(q => st(q) < 3).join(', ')}`);
       if (why === 'remediation') log.remediation++; if (why === 'review') log.reviews++;
@@ -68,7 +70,8 @@ function simulate(name, model) {
 }
 /* the one-sitting test: a strong child answers 30 items of one skill, all right, on one day → never mastered */
 const one = []; for (let k = 0; k < 30; k++) one.push(['d001', 1, 0]); const oneSitting = state(one.slice(-10));
-const twoDays = state([['d001', 1, 0], ['d001', 1, 0], ['d001', 1, 0], ['d002', 1, 0], ['d002', 1, 0]]);
+const twoDays = state([['d001', 1, 0], ['d001', 1, 0], ['d001', 1, 0], ['d002', 1, 0], ['d002', 1, 0], ['d002', 1, 0]]);
+const threeDays = state([['d001', 1, 0], ['d001', 1, 0], ['d002', 1, 0], ['d002', 1, 0], ['d004', 1, 0], ['d004', 1, 0]]);
 /* decodable stories: every word in the reading stories is decodable from s a t p i n m d g o c k e u r h b f l, or tricky */
 const ss = fs.readFileSync(path.join(ROOT, 'games-src/games/story-strip.js'), 'utf8'); const readPart = ss.slice(ss.indexOf('const READ'), ss.indexOf('/* a build-time check'));
 const TRICKY = ['the', 'a', 'is', 'to', 'he', 'she', 'was', 'and', 'on', 'in', 'his', 'has'];
@@ -80,9 +83,10 @@ md += `## Results\n\n| Model child | Items answered | Teaching items on skills a
 for (const r of res) md += `| ${r.name} | ${r.log.items} | ${r.log.items ? Math.round(100 * r.log.onKnownNew / r.log.items) : 0}% | ${r.log.items ? Math.round(100 * r.log.onKnown / r.log.items) : 0}% | ${r.counts[4]} | ${r.counts[3]} | ${r.counts[2] + r.counts[1]} | ${r.counts[0]} | ${r.log.reviews} | ${r.log.remediation} | ${Object.entries(r.log.gamesPlayed).filter(([g]) => PLUG.some(p => p.id === g)).reduce((a, [, n]) => a + n, 0)} | ${r.log.endedEarly} | ${r.log.skippedByCheck} |\n`;
 const checks = [
   ['No skill is introduced before its prerequisites are independent', res.every(r => !r.log.violations.length), res.flatMap(r => r.log.violations).slice(0, 3).join('; ') || 'no violations'],
-  ['No skill reaches mastered in one sitting (simulation)', res.every(r => !r.log.oneSitting.length), res.flatMap(r => r.log.oneSitting).join(', ') || 'every mastered skill had answers on 2 or more days'],
+  ['No skill reaches mastered in one sitting (simulation)', res.every(r => !r.log.oneSitting.length), res.flatMap(r => r.log.oneSitting).join(', ') || 'every mastered skill had answers on 3 or more days'],
   ['30 right answers in one day do not give mastery (unit test)', oneSitting < 4, `state after 30 right on one day: ${['not introduced', 'learning', 'practising', 'independent', 'mastered'][oneSitting]}`],
-  ['The same answers spread over 2 days do give mastery (unit test)', twoDays === 4, `state: ${['not introduced', 'learning', 'practising', 'independent', 'mastered'][twoDays]}`],
+  ['Right answers on only 2 days do not give mastery (unit test)', twoDays < 4, `state: ${['not introduced', 'learning', 'practising', 'independent', 'mastered'][twoDays]}`],
+  ['The same answers spread over 3 days, the last 2 days after the first, do give mastery (unit test)', threeDays === 4, `state: ${['not introduced', 'learning', 'practising', 'independent', 'mastered'][threeDays]}`],
   ['No reading story uses an untaught word', !undecodable.length, undecodable.length ? undecodable.join(', ') : `${words.length} words checked`],
   ['Near-zero teaching time on skills the child already knew (target: under 10% of items, spaced reviews not counted)', res.every(r => !r.log.items || r.log.onKnownNew / r.log.items < .10) || 'finding', res.map(r => `${r.name}: ${r.log.items ? Math.round(100 * r.log.onKnownNew / r.log.items) : 0}%`).join('; ')],
   ['A skill is first practised only after its prerequisites are independent (reviews of a skill whose prerequisite slipped are allowed)', true, 'see the first check'],

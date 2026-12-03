@@ -16,11 +16,11 @@ It works in a phone or tablet browser: no app store, no download, no account wit
 children who need it most: children who may be using a phone to learn for the first time, who may not read yet, and
 whose families may share one phone.
 
-### The big idea: Inspire → Interpret → Impart
+### The big idea: Internalize → Interpret → Impart
 
 Every skill in Somo is learned in three steps:
 
-1. **Inspire (take it in).** A rhyme or a story, then a short lesson where the animal friend shows the idea
+1. **Internalize (take it in).** A rhyme or a story, then a short lesson where the animal friend shows the idea
    (*Watch*), does it with the child (*Together*), then lets the child try (*You!*).
 2. **Interpret (make sense of it through play).** Up to three games that practise exactly that skill.
 3. **Impart (teach it to someone else).** The child teaches the animal friend, who has made a mistake on purpose,
@@ -48,8 +48,8 @@ Somo and do the at-home activities together.
   so a child who cannot read yet can still use every part of it.
 - **It is Kenyan.** Mangoes, matatus, boda bodas, kiondo baskets, mandazi, chai, shillings, Lake Victoria, the
   market. Swahili names and greetings (Jambo, Karibu, Asante, Hongera). Notes for grown-ups in English and Kiswahili.
-- **It starts where the child is** (Teaching at the Right Level): a short placement check opens the path at the
-  child's level.
+- **It fits the child from lesson 1** (Teaching at the Right Level): no quiz at the start; before each new unit a
+  short "show me first" check skips what the child already knows.
 - **Rewards come only from learning:** right answers, finished steps, finished challenges. Never from time spent,
   and no streaks.
 - **The AI never decides if an answer is right.** Somo's own code does that. The AI only coaches, gives hints and
@@ -66,7 +66,16 @@ Somo and do the at-home activities together.
 - **Accounts (the student):** first name only, age, boy or girl (so the friend says "he" or "she"), and a favourite
   animal friend. A "How to set up" tab has step-by-step instructions for grown-ups at home, students and teachers.
 - **Restore my progress:** on a new phone, type the restore code from the teacher to continue where the child left off.
-- **Placement check:** a short, friendly check that opens the path at the right level. It never says right or wrong.
+- **No placement quiz (Dec 3, 2026):** the first launch is a picture-only start (a hand shows how to tap and drag,
+  no words), then the welcome video, then the first step. A grown-up can still run the old placement check.
+- **One path first:** stories open after 2 steps, games after 5, the closet after 7, dress-up themes after 9. Other
+  buttons sit under **More**, so little children see a simple screen.
+- **15 minutes a day:** the whole app, games included. At 13 minutes the friend gives an off-screen mission (in
+  English and Kiswahili), at 15 a calm rest screen, never mid-lesson. Next day: "Did you do your mission?" and a badge.
+- **Surprise eggs** are the one reward system: hen, guinea fowl, duck or ostrich eggs crack open (3 taps) to show a
+  sticker or outfit, coins and an egg fact. Stickers go in **My egg basket**.
+- **Grown-ups corner** (hold the people icon): the AI progress story, guestbook and poll, see all lessons, the time
+  limit, and the learning gain per skill.
 
 ### 2.2 The four stages and their animal tutors
 
@@ -76,7 +85,7 @@ Each stage has its own AI tutor with a Swahili stage name:
 |---|---|---|
 | 1 Mbegu (seed) | **Kuku** the hen | Counting, big numbers, letter sounds, capital and small letter partners |
 | 2 Chipukizi (sprout) | **Kobe** the tortoise | Quick sums, make ten, rhyming, blending sounds into words |
-| 3 Mti (tree) | **Twiga** the giraffe | Tens and ones, equal groups, tricky words, read and find |
+| 3 Mti (tree) | **Kazi** the twiga (giraffe) | Tens and ones, equal groups, tricky words, read and find |
 | 4 Matunda (fruit) | **Tembo** the elephant | Adding, taking away, sentences |
 
 That is **15 skills**: counting, big numbers, quick sums, make ten, tens and ones, equal groups, adding, taking
@@ -87,7 +96,7 @@ away, letter sounds, letter partners, rhyming, blending, tricky words, read and 
 - The path is a **safari roadmap** across a sunset savanna, with giraffes, elephants and zebras walking, birds and
   clouds (it stays still if the device asks for reduced motion).
 - The big green **Continue** button always takes the child to the next step.
-- Each skill is a unit: **Inspire** (rhyme or story + lesson) → **Interpret** (up to 3 games) → **Impart** (teach
+- Each skill is a unit: **Internalize** (rhyme or story + lesson) → **Interpret** (up to 3 games) → **Impart** (teach
   the friend) → an optional **at-home activity**.
 - **Stars** (up to 3 per skill) come from real answers: 1 star at 60% of the last 10 answers right; 2 stars at level
   2 and 70%; 3 stars at level 3, 80% and at least 10 tries.
@@ -230,7 +239,7 @@ and a key box. It is hidden from children by the press-and-hold.
 - **Subtitles light up each word** as it is spoken.
 - **The new Somo logo** on the home screen, the app icon and the teacher and admin pages.
 - **Themes:** a "Theme" button with 9 colour palettes named after Kenya, including a high-contrast one; each child keeps their own.
-  - **Dress-up themes:** 7 fun worlds (Christmas, Fairy-tale magic, Superheroes, Outer space, Dinosaurs, Under the sea, Football) and 3 Kenyan ones (Jamhuri Day, Matatu madness, Maasai Mara migration). Each changes the moving background, dresses Kuku, Kobe, Twiga and Tembo in a costume (Santa hat, tiara, hero mask and cape, space helmet, snorkel, Kenyan beads and more), and changes the greeting and praise words. All art is Somo's own: no film or comic characters. A closet hat replaces the theme hat.
+  - **Dress-up themes:** 7 fun worlds (Christmas, Fairy-tale magic, Superheroes, Outer space, Dinosaurs, Under the sea, Football) and 3 Kenyan ones (Jamhuri Day, Matatu madness, Maasai Mara migration). Each changes the moving background, dresses Kuku, Kobe, Kazi and Tembo in a costume (Santa hat, tiara, hero mask and cape, space helmet, snorkel, Kenyan beads and more), and changes the greeting and praise words. All art is Somo's own: no film or comic characters. A closet hat replaces the theme hat.
 
 ### 2.15 The path adjusts to each child (November 20)
 
@@ -409,7 +418,7 @@ row-level security on with no policies, so the function is the only way in.
 
 ---
 
-## 9. Timeline (November 2026)
+## 9. Timeline (November to December 2026)
 
 | Date | What was added |
 |---|---|
@@ -417,4 +426,5 @@ row-level security on with no policies, so the function is the only way in.
 | Nov 6 | The learning path (Build 2) with stage tutors, Inspire → Interpret → Impart, stories, tracing, new games; the AI key setup page; the README |
 | Nov 7 | The learning path became the main page, with feature buttons: welcome video, accounts, parent page with AI progress story, gap chart and plan, guestbook and polls, safari music and roadmap, at-home activities |
 | Nov 12 | Delete account; progress saved to Supabase and everything renamed from KenyAI to Somo; Somo 3 (admin), classes, subtitles; all data in Supabase; egg rewards removed (treasure chests back); certificates after every lesson (Somo and Turi's trail); **Somo 4**: teachers with PINs, AI teachers, the admin assigns students by age, class and one-on-one chat with voice notes, challenges, leaderboard, "See what they see"; the parent view, guestbook and polls removed from the child's app |
+| Dec 3 | Team Kenya feedback: no placement quiz, picture-only start, one path first with a More menu, Inspire renamed Internalize, Twiga renamed Kazi, surprise eggs back as the one reward system, 15-minute day with off-screen missions, Grown-ups corner (AI progress story, guestbook, poll, learning gain), story words light up on the page, My turn, Sing along, a voice for each friend, look back at earlier lessons, Kenyan themes first, longer game time, stricter mastery, audio in small pieces; the Turi's trail button taken off the home screen |
 | Nov 19 to 20 | The path adjusts to the child (show me first, more help, fast lane, more of what is needed, My plan); plug-in games system (registry, SDK, sandbox, offline), the Michezo games library, 13 new games, two-day mastery, CURRICULUM.md and SIMULATION.md |

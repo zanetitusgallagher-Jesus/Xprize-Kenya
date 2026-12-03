@@ -2,7 +2,7 @@
    THE SKILL GRAPH (Nov 2026). Pure data, no browser code: tools/gen-curriculum.mjs and tools/simulate.mjs (in the
    Xprize-Kenya repo) read this same file, so CURRICULUM.md and the simulations always match the app.
    Each skill: stage (1 to 4), strand, prerequisites, names (English and Kiswahili) and its teaching steps.
-   path: true = a unit on the learning path (Inspire → Interpret → Impart). path: false = a skill practised in the
+   path: true = a unit on the learning path (Internalize → Interpret → Impart). path: false = a skill practised in the
    plug-in games of the games library (Michezo), opened when its prerequisites are met.
    ========================================================================== */
 const SKILL_GRAPH = {

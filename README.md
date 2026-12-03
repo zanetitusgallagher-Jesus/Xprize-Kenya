@@ -1,7 +1,7 @@
 # Somo
 
 A literacy and numeracy website for young children in Kenya (about ages 5 to 9), built by our XPRIZE team.
-Its learning model is **Internalize/Inspire → Interpret → Impart**: children take in a new idea, make sense of it through play, then teach it to someone else.
+Its learning model is **Internalize → Interpret → Impart**: children take in a new idea, make sense of it through play, then teach it to someone else.
 
 **Live site:** https://zanetitusgallagher-jesus.github.io/Xprize-Kenya/somo2/ (GitHub Pages, from the `main` branch, root folder).
 
@@ -15,8 +15,8 @@ Its learning model is **Internalize/Inspire → Interpret → Impart**: children
 |---|---|---|
 | `somo2/index.html` | **Somo main page: the child's app (the learning path).** It looks like the original Somo, plus a row of feature buttons. Four stage tutors with Swahili names, numbers and reading paths, 20 games, lessons, treasure chests, certificates, rhymes, stories, tracing, grown-up mode and AI tutor chat. Also: "My teacher" (class chat and one-on-one chat with voice notes, challenges, leaderboard), welcome video, the student account, safari or village music, subtitles, a safari roadmap background, and at-home activities. | Zane's Somo, extended with the team's ideas |
 | `somo2/sw.js`, `somo2/manifest.webmanifest`, `somo2/icon-*.png` | **Offline install.** The service worker caches somo2/, letters/, trail/ and setup/ (network first) and the voice pack (in its own cache). Change `VERSION` in `sw.js` to make every phone refresh everything. | Added Nov 12, 2026 |
-| `somo2/audio/` | Recorded Kenyan-English voice clips (`en.json` Opus for most browsers, `en-mp3.json` for iPhone/iPad). The app picks the right file by itself. | Generated |
-| `somo2/trail/index.html` | **Turi's trail** (the team's Somo page): Turi the lion, the treasure trail, a certificate after every lesson, guestbook, polls and a grown-ups' tracker (no eggs since Nov 12, 2026). Opened from the "Turi's trail" button. | Team (partner file) |
+| `somo2/audio/` | Recorded Kenyan-English voice clips (`en.json` Opus for most browsers, `en-mp3.json` for iPhone/iPad). Since Dec 3, 2026 the app loads them in 64 small pieces (`ogg/00–63.json`, `mp3/00–63.json`, list in `index.json`), only the piece a line needs, and falls back to the full pack. Remake the pieces with `python3 tools/split-audio.py` after changing a pack. | Generated |
+| `somo2/trail/index.html` | **Turi's trail** (the team's Somo page): Turi the lion, the treasure trail, a certificate after every lesson, guestbook, polls and a grown-ups' tracker (no eggs since Nov 12, 2026). The button was taken off the home screen on Dec 3, 2026 (it gave a 404 for some); the page itself is kept. | Team (partner file) |
 | `somo2/letters/index.html` | **Jambo Letters.** Letter tracing, capital and small letters, phonics, books, rhymes, a quiz and games for 5-year-olds. | Team (partner file), plus links at the top |
 | `somo2/setup/index.html` | **AI key setup** for grown-ups (see below). | Added Nov 6, 2026 |
 | `somo3/index.html` | **Somo 3, the admin view.** Log in with the admin key. Add teachers (people with a PIN, or AI teachers with a skill file), put each student with a teacher (by hand or "Assign by age"), see every student's info and progress, see exactly what any child sees and what any teacher sees, make restore codes, delete accounts, and hide guestbook notes. | Added Nov 12, 2026 |
@@ -62,9 +62,11 @@ The pages try these routes **in this order**:
 
 ## The learning path in more detail (`somo2/`)
 
-- **Placement check** at the start (Teaching at the Right Level): a short check that opens the path at the child's level. It never says right or wrong.
+- **First launch (Dec 3, 2026):** no placement quiz any more. A picture-only start (a hand shows: tap the egg, drag the mango into the basket; no words), then the welcome video, then the path opens at the first step. The path still fits the child from lesson 1 (below). A grown-up can still run the old placement check from the Grown-ups corner.
+- **One path first:** stories open after 2 steps, games after 5, the closet after 7 and dress-up themes after 9. Everything else (certificates, music, look and more) sits in a **More** menu, so the home screen stays simple.
+- **15 minutes a day** (Dec 3, 2026): the whole app, games included. At 13 minutes the friend gives an **off-screen mission** (count stones, find a sound at home), spoken in English and Kiswahili; at 15 minutes a calm "rest" screen. Never in the middle of a lesson. The next day the friend asks "Did you do your mission?" and gives a mission badge. Grown-ups can set 10, 15, 20 or 30 minutes, or give 5 more minutes today.
 - **The path adjusts to the child** (Nov 20, 2026):
-  - **Show me first:** before a new unit, 4 quick questions with no hints. 4 of 4 right skips the lesson and games ("You already know it!"); two misses end the check early and the unit starts as usual.
+  - **Show me first:** before a new unit, 5 quick questions with no hints. 5 of 5 right skips the lesson and games ("You already know it!"); 4 of 5 skips only the lesson ("You know most of it!"); two misses end the check early and the unit starts as usual.
   - **More help when it is hard:** when 3 of the last 5 answers in a skill were missed or needed help, the unit grows: practice with the stage friend (the tutor), another game (a games-library game when there is one), and later the lesson again. The next unit waits for these, unless the skill earns a star.
   - **Fast lane:** a game round with 90% or more right the first time, on a skill the child can already do alone, skips the other games in that unit.
   - **More of what is needed:** from the home screen, Continue goes to numbers or reading, whichever needs more time (two turns for every one of the other).
@@ -75,17 +77,20 @@ The pages try these routes **in this order**:
   |---|---|---|
   | 1 Mbegu (seed) | Kuku the hen | counting, big numbers, letter sounds, capital and small letters |
   | 2 Chipukizi (sprout) | Kobe the tortoise | quick sums, make ten, rhyming, blending |
-  | 3 Mti (tree) | Twiga the giraffe | tens and ones, equal groups, tricky words, read and find |
+  | 3 Mti (tree) | Kazi the twiga (giraffe) | tens and ones, equal groups, tricky words, read and find |
   | 4 Matunda (fruit) | Tembo the elephant | adding, taking away, sentences |
 
 - **Every skill is a unit of three phases:**
-  - **Inspire:** a nursery rhyme or story, then a lesson (Watch → Together → You).
+  - **Internalize:** a nursery rhyme or story, then a lesson (Watch → Together → You).
   - **Interpret:** up to three games that train that skill.
   - **Impart:** the child teaches the tutor, who has made a mistake, then gets an activity to show a grown-up at home, in English and Kiswahili.
-- **Treasure chests:** finishing steps and skills, levelling up and a daily gift (once a day, after the child finishes their first step that day) each pop a treasure chest with a sticker and coins (Somo's original rewards). Stickers go in the sticker book; coins buy outfits in the closet.
+- **Surprise eggs (back on Dec 3, 2026; the one reward system):** finishing steps and skills, levelling up and the daily gift (after the first step that day) each give an egg: hen, guinea fowl, duck or ostrich. The child taps it 3 times, it cracks, and inside is a sticker, sometimes a closet outfit, coins and a true egg fact. Stickers go in **My egg basket**; coins buy outfits in the closet. Rewards still come only from learning.
+- **Story words light up on the page** (no subtitle box in stories); **My turn** lets the child read the words back after the friend (echo reading); **Sing along** sings rhymes with a tune.
+- **Each animal friend has its own voice** (speed and pitch). The giraffe is now **Kazi**.
+- **Game time limits are a little longer** (the game clock runs at 75%).
 - **Story corner:** public-domain nursery rhymes, some with tunes; Aesop fables and an East African hare tale, retold; a tracing book for all 52 letters.
 - **Learning with a grown-up:** a switch on the home screen shows a tip in English or Kiswahili before each activity.
-- **Grown-ups panel:** press and hold the people icon. It shows progress, mistakes, the AI status and its own key box.
+- **Grown-ups corner:** press and hold the people icon. It shows progress, mistakes, the AI status and its own key box, plus (Dec 3, 2026) the **AI progress story**, the **guestbook and poll**, **See all lessons** (a preview of every step; nothing is saved), the daily time limit, and the **learning gain** per skill (first 5 answers compared with the last 5, at least 2 days later). Children can also open **My lessons** under More to look back at earlier steps.
 - **Feature buttons on the home screen** (added Nov 7, 2026):
   - **Welcome video:** plays by itself on first launch. It explains why to use Somo and how. A grown-up can turn off the autoplay.
   - **My teacher** (Nov 12, 2026): see "Teachers and the admin" below.
@@ -93,8 +98,8 @@ The pages try these routes **in this order**:
   - **Certificates:** a certificate with the score after every lesson (print it or save it as a picture).
   - **Music:** switch between the village beat and the team's safari groove (kalimba, hand drum, drone).
   - **Subtitles:** every spoken line is also written on the screen (on by default).
-  - **Theme:** 9 colour themes named after Kenya (Savanna sunset, Lake Victoria, Kakamega forest, Night sky, Maasai beads, Mombasa coast, Tea hills of Kericho, Jacaranda Nairobi, and Bright and clear for high contrast). Each child's choice is saved with their progress.
-  - **Dress-up themes:** 7 fun worlds (Christmas, Fairy-tale magic, Superheroes, Outer space, Dinosaurs, Under the sea, Football) and 3 Kenyan ones (Jamhuri Day, Matatu madness, Maasai Mara migration). Each changes the moving background, dresses Kuku, Kobe, Twiga and Tembo in a costume (Santa hat, tiara, hero mask and cape, space helmet, snorkel, Kenyan beads and more), and changes the greeting and praise words. All art is Somo's own: no film or comic characters. A closet hat replaces the theme hat.
+  - **Theme:** the 3 Kenyan dress-up themes come first, the rest under "More themes". 9 colour themes named after Kenya (Savanna sunset, Lake Victoria, Kakamega forest, Night sky, Maasai beads, Mombasa coast, Tea hills of Kericho, Jacaranda Nairobi, and Bright and clear for high contrast). Each child's choice is saved with their progress.
+  - **Dress-up themes:** 7 fun worlds (Christmas, Fairy-tale magic, Superheroes, Outer space, Dinosaurs, Under the sea, Football) and 3 Kenyan ones (Jamhuri Day, Matatu madness, Maasai Mara migration). Each changes the moving background, dresses Kuku, Kobe, Kazi and Tembo in a costume (Santa hat, tiara, hero mask and cape, space helmet, snorkel, Kenyan beads and more), and changes the greeting and praise words. All art is Somo's own: no film or comic characters. A closet hat replaces the theme hat.
   - **Turi's trail:** opens `somo2/trail/`.
   - **Michezo · Games** (the old "Free play"): the games library with the 20 built-in games and 13 plug-in games. Browse "For you", by skill or by stage; "Next for you" picks 3 games for the skills the child is on now. Games for skills that are not open yet show "Soon" and play as practice only. Each game shows levels done, never a score. Plug-in games run in a locked frame with no network; Somo keeps mastery, coins, the time cap and the attempt log.
 - **Certificates (from Ekah's website):** after every lesson the child gets a certificate with their name, the lesson, the score (questions right the first time in the lesson's "You!" part), stars, the date and the animal friend's signature. It can be printed or saved as a picture. All certificates are kept under "Certificates" on the home screen, listed on the Parent page, and saved with the progress in Supabase. Turi's trail shows the same kind of certificate after each of its lessons.
@@ -116,7 +121,7 @@ Three kinds of people use Somo: **children** (the app, `somo2/`), **teachers** (
 - **Chat:** each teacher has a **class chat** (everyone in the group hears it) and a **one-on-one chat** with each student. Teachers write text (Somo reads it aloud to the children) or record voice notes. **Children send voice notes or picture replies** ("Hello!", "I need help", "I did it!", "I am stuck", "Thank you!", "Look at my work!"), never typed text, and **never message another child privately**. Voice notes are **not turned into text** for people: teachers listen to them. For an AI teacher only, the child's phone's own free speech recogniser (when the browser has one) passes the words to the AI; those words are not stored or shown. Teachers (and the admin) can hide any message.
 - **Challenges:** a teacher sends a challenge (play a game N times, or finish a lesson) with points and an end date. It appears in every student's "My teacher" screen, counts by itself when the child plays, and the points go on the leaderboard.
 - **Leaderboard:** this week (answers right the first time in the last 7 days, plus challenge points this week) and all time (10 points per star, plus all challenge points). Children and the teacher see the same board.
-- **Guestbook and polls** are no longer in the child's app. They remain on Turi's trail, and the admin can still hide guestbook notes.
+- **Guestbook and polls** are not on the child's screens. Since Dec 3, 2026 they open from the Grown-ups corner (hold to open), and remain on Turi's trail; the admin can still hide guestbook notes.
 - **Admin key:** only a hash is stored. To add another admin, insert a row in `somo_admins` with the SHA-256 of a new key.
 
 ## Where progress is saved (Supabase)
@@ -142,7 +147,7 @@ These come from our team's design. Please keep them when you or your AI edit the
 - Reading text the child must read alone uses only letters and words already taught. Stories read *to* the child can use any words.
 - Games never depend on fast reflexes; a slow child must still be able to show what they know.
 - Plug-in games must pass `node tools/check-game.mjs` (see `GAMES.md`).
-- **Mastered** needs right answers with no help on at least 2 different days; hinted answers count as practice.
+- **Mastered** (stricter since Dec 3, 2026): 5 of the last 6 answers right with no help, the newest one too, on at least 3 different days, the newest at least 2 days after the oldest. Hinted answers count as practice. **Can do alone** = 4 of the last 5 with no help.
 - The AI tutor replies in a few short, simple sentences and never gives away the answer.
 
 **Culture and language**

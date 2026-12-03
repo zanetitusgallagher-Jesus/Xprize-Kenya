@@ -327,7 +327,8 @@ const Speech = {
     if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) { } if (ctx.state !== 'running') { this.pending = text; return true; } }
     for (let i = 0; i < parts.length; i++) { let b = this.cache.get(parts[i].k); if (!b) { try { b = await ctx.decodeAudioData(b64ToBuf(data[i])); this.cache.set(parts[i].k, b); } catch (e) { if (this.fmt === 'ogg') { this.pack = null; this.load('mp3'); } return false; } } bufs.push(b); }
     if (tok !== this.tok) return true; let t = ctx.currentTime + .03; this.srcs = []; const slow = opt.rate && opt.rate < .8;
-    const segs = []; for (let i = 0; i < bufs.length; i++) { const s = ctx.createBufferSource(); s.buffer = bufs[i]; s.connect(Sfx.voiceG || ctx.destination); s.start(t); this.srcs.push(s); segs.push({ t0: t, d: bufs[i].duration, words: String(parts[i].t || '').split(/\s+/).filter(Boolean) }); t += bufs[i].duration + (slow ? .3 : parts[i].brk ? .22 : .05); }
+    const pr = this.vrate ? this.vrate() : 1; /* each friend's own voice: a small pitch and speed change (src/b2/team.js) */
+    const segs = []; for (let i = 0; i < bufs.length; i++) { const s = ctx.createBufferSource(); s.buffer = bufs[i]; if (pr !== 1) s.playbackRate.value = pr; s.connect(Sfx.voiceG || ctx.destination); s.start(t); this.srcs.push(s); const dd = bufs[i].duration / pr; segs.push({ t0: t, d: dd, words: String(parts[i].t || '').split(/\s+/).filter(Boolean) }); t += dd + (slow ? .3 : parts[i].brk ? .22 : .05); }
     if (this.onTimeline) this.onTimeline(text, segs); /* subtitles highlight each word as it is heard */
     if (window.__speechPlayed) window.__speechPlayed++;
     await new Promise(r => { this.waitR = r; this.timer = setTimeout(r, Math.max(0, (t - ctx.currentTime) * 1000)); }); this.waitR = null; return true;
@@ -335,7 +336,7 @@ const Speech = {
   synth(text, opt, tok) {
     return new Promise(res => {
       if (!('speechSynthesis' in window)) return res(); let done = false; const fin = () => { if (done) return; done = true; clearTimeout(this.timer); this.waitR = null; res(); };
-      try { const u = new SpeechSynthesisUtterance(text); const v = this.voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB'; const nat = v && /Natural|Neural|Online|Google/i.test(v.name); u.rate = (opt.rate || .92) * (nat ? 1.04 : 1); u.pitch = 1.05; u.onend = fin; u.onerror = fin; u.onboundary = e => { if (this.onBoundary && (!e.name || e.name === 'word')) this.onBoundary(text, e.charIndex); }; u.onstart = () => { if (this.onSynthStart) this.onSynthStart(text, u.rate); }; this.waitR = fin; this.timer = setTimeout(fin, 2500 + text.length * 110); speechSynthesis.speak(u); } catch (e) { fin(); }
+      try { const u = new SpeechSynthesisUtterance(text); const v = this.voice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB'; const nat = v && /Natural|Neural|Online|Google/i.test(v.name); u.rate = (opt.rate || .92) * (nat ? 1.04 : 1); u.pitch = this.vpitch ? this.vpitch() : 1.05; u.onend = fin; u.onerror = fin; u.onboundary = e => { if (this.onBoundary && (!e.name || e.name === 'word')) this.onBoundary(text, e.charIndex); }; u.onstart = () => { if (this.onSynthStart) this.onSynthStart(text, u.rate); }; this.waitR = fin; this.timer = setTimeout(fin, 2500 + text.length * 110); speechSynthesis.speak(u); } catch (e) { fin(); }
     });
   },
   /* Kidi's own replies (written live by Claude): recorded clips when every piece exists, otherwise the same Edge
@@ -1275,7 +1276,7 @@ function frame(ts) {
   ctx.save();
   if (Juice.shake > 0) ctx.translate((Math.random() - .5) * Juice.shake, (Math.random() - .5) * Juice.shake);
   if (App.state === 'play') {
-    if (Juice.freeze > 0) Juice.freeze -= dt; else { Round.t += dt; g.update(dt); Juice.update(dt); }
+    if (Juice.freeze > 0) Juice.freeze -= dt; else { Round.t += dt * (Round.clock || 1); g.update(dt); Juice.update(dt); }
     if (Round.game && Round.game.timeFrac) HUD.time(Round.game.timeFrac()); else HUD.time(Round.t / Round.dur);
   } else if (App.state === 'countdown' && g) { g.update(dt * .0001, true); Juice.update(dt); }
   else if (g && g.attract) { g.attract(dt); }
@@ -8319,20 +8320,20 @@ function rewardLines() {
    BUILD 2 — STAGE FRIENDS AND THE INSPIRE · INTERPRET · IMPART PATH
    From the team's analysis:
    - Olivia: an animal tutor with a Swahili name for every learning stage, and the roadmap
-     Inspire → Interpret → Impart (for accelerated learning).
+     Internalize → Interpret → Impart (for accelerated learning).
    - Zane: Somo, the Kenyan voice, the AI help button (now each friend is the AI tutor).
    Four stages, each with its own full tutor (Claude coaches in that friend's voice and manner):
      1 Mbegu (seed)        Kuku the hen        counting, big numbers, letter sounds, letter partners
      2 Chipukizi (sprout)  Kobe the tortoise   quick sums, make ten, rhyming, blending
-     3 Mti (tree)          Twiga the giraffe   tens and ones, equal groups, tricky words, read and find
+     3 Mti (tree)          Kazi the giraffe    tens and ones, equal groups, tricky words, read and find
      4 Matunda (fruit)     Tembo the elephant  adding, taking away, sentences
-   Every skill is a unit: Inspire (a rhyme or story, then the lesson) → Interpret (games)
+   Every skill is a unit: Internalize (a rhyme or story, then the lesson) → Interpret (games)
    → Impart (she teaches her friend, then a grown-up at home).
    ========================================================================== */
 const FRIENDS = {
   kuku: { id: 'kuku', name: 'Kuku', animal: 'hen', sw: 'kuku', means: 'Kuku means hen.', kind: 'a cheerful mother hen who counts her eggs and chicks every morning', style: ' Kuku sometimes clucks "kuku-ku!" and says "Hongera!" (well done).', voice: 'en-KE-AsiliaNeural', pitch: '+0Hz', col: '#E8577A', likes: 'counting her eggs' },
   kobe: { id: 'kobe', name: 'Kobe', animal: 'tortoise', sw: 'kobe', means: 'Kobe means tortoise.', kind: 'a slow, patient old tortoise who says "pole pole" (slowly, slowly) and never hurries', style: ' Kobe likes to say "pole pole, we have time."', voice: 'en-KE-ChilembaNeural', pitch: '-4Hz', col: '#3FA34D', likes: 'taking things one step at a time' },
-  twiga: { id: 'twiga', name: 'Twiga', animal: 'giraffe', sw: 'twiga', means: 'Twiga means giraffe.', kind: 'a tall, curious giraffe who can see far across the savanna and loves big numbers', style: ' Twiga sometimes says "from up here I can see..." to help her look at the whole problem.', voice: 'en-TZ-ImaniNeural', pitch: '+2Hz', col: '#F6A623', likes: 'looking at the big picture' },
+  twiga: { id: 'twiga', name: 'Kazi', animal: 'giraffe', sw: 'twiga', means: 'Kazi is a twiga, a giraffe. Kazi means work, and Kazi loves hard work!', kind: 'a tall, curious giraffe who can see far across the savanna and loves big numbers', style: ' Kazi sometimes says "from up here I can see..." to help her look at the whole problem.', voice: 'en-TZ-ImaniNeural', pitch: '+2Hz', col: '#F6A623', likes: 'looking at the big picture' },
   tembo: { id: 'tembo', name: 'Tembo', animal: 'elephant', sw: 'tembo', means: 'Tembo means elephant.', kind: 'a wise, gentle elephant who never forgets and loves stories', style: ' Tembo says "an elephant never forgets" and links new things to things she already knows.', voice: 'en-TZ-ElimuNeural', pitch: '-6Hz', col: '#56B4E9', likes: 'remembering stories' },
 };
 const STAGES = [
@@ -8430,9 +8431,9 @@ LESSONS.rhy = function () {
   ];
 };
 
-/* ---------------- units: Inspire (rhyme/story + lesson) → Interpret (games) → Impart (teach back) ---------------- */
-const PHASE = { inspire: 'Inspire', learn: 'Inspire', g: 'Interpret', teach: 'Impart' };
-const PHASE_SW = { Inspire: 'Hamasika', Interpret: 'Elewa', Impart: 'Fundisha' };
+/* ---------------- units: Internalize (rhyme/story + lesson) → Interpret (games) → Impart (teach back) ---------------- */
+const PHASE = { inspire: 'Internalize', learn: 'Internalize', g: 'Interpret', teach: 'Impart' };
+const PHASE_SW = { Internalize: 'Weka moyoni', Interpret: 'Elewa', Impart: 'Fundisha' };
 const UNIT2 = {};
 unitSteps = function (id) {
   if (UNIT2[id]) return UNIT2[id];
@@ -8489,7 +8490,7 @@ mapHTML = function (m) {
 { const _sh = showHome; showHome = function () {
     if (JR.loaded && J().placed) { const f = friendForStrand(J().strand); setFriend(f.id); const met = J().met || (J().met = {}); if (!met[f.id]) { met[f.id] = todayKey(); Store.save(); return meetFriend(f); } }
     _sh(); if (App.state !== 'hub') return;
-    const lg = document.querySelector('#screen .logo'); if (lg) lg.innerHTML = 'Somo<small>Inspire · Interpret · Impart</small>';
+    const lg = document.querySelector('#screen .logo'); if (lg) lg.innerHTML = 'Somo<small>Internalize · Interpret · Impart</small>';
   }; }
 function meetFriend(f) {
   App.state = 'meet'; Round.game = null; App.attract = null; HUD.show(false); Card.hide(); const stg = STAGES.find(s => s.friend === f.id); const prev = STAGES[stg.n - 2]; const pf = prev ? FRIENDS[prev.friend] : null;
@@ -8566,7 +8567,7 @@ $('#stage').addEventListener('click', e => {
 { const _load = Store.load; Store.load = async function () { const r = await _load.call(this); setTimeout(() => { const j = J(); const d = j.done || (j.done = {}); for (const k of Object.keys(d)) { const [id, s] = k.split('|'); if (s === 'kidi') d[id + '|teach'] = d[id + '|teach'] || d[k]; if (s === 'learn') d[id + '|inspire'] = d[id + '|inspire'] || d[k]; } if (j.placed) { const met = j.met || (j.met = {}); for (const s of STAGES) if (s.skills.some(id => isOpen(id) && stepDone(id, { k: 'learn' }))) met[s.friend] = met[s.friend] || 'before'; } }, 0); return r; }; }
 /* the grown-ups panel names the stage and friend */
 { const _sp = showParent; showParent = function () { _sp(); const el = $('#parent'); const h = el.querySelector('h3'); if (!h) return; const rows = STAGES.map(s => `<tr><td>Stage ${s.n}: ${esc(s.sw)} (${esc(s.en)})</td><td>${esc(FRIENDS[s.friend].name)} the ${esc(FRIENDS[s.friend].animal)}</td><td>${esc(s.skills.map(id => SHORT[id]).join(', '))}</td></tr>`).join('');
-  h.insertAdjacentHTML('beforebegin', `<h3>Stages and friends</h3><p class="muted">Every skill is a unit of three phases: <b>Inspire</b> (a rhyme or story, then the lesson), <b>Interpret</b> (games that train it) and <b>Impart</b> (she teaches her friend, then shows a grown-up at home). Each stage has its own tutor; the one on the next step talks in the Help chat. Tutor voices: ${esc(Object.values(FRIENDS).map(f => f.name + ' ' + f.voice.replace(/^en-|Neural$/g, '')).join(', '))} (the relay must be the Build 2 version for the extra voices; otherwise all use Asilia).</p><table>${rows}</table>`); }; }
+  h.insertAdjacentHTML('beforebegin', `<h3>Stages and friends</h3><p class="muted">Every skill is a unit of three phases: <b>Internalize</b> (a rhyme or story, then the lesson), <b>Interpret</b> (games that train it) and <b>Impart</b> (she teaches her friend, then shows a grown-up at home). Each stage has its own tutor; the one on the next step talks in the Help chat. Tutor voices: ${esc(Object.values(FRIENDS).map(f => f.name + ' ' + f.voice.replace(/^en-|Neural$/g, '')).join(', '))} (the relay must be the Build 2 version for the extra voices; otherwise all use Asilia).</p><table>${rows}</table>`); }; }
 
 /* ---------------- styles ---------------- */
 {
@@ -8577,7 +8578,7 @@ $('#stage').addEventListener('click', e => {
 .stagebar .sf{width:${u(48)};height:${u(48)};border-radius:50%;background:#FFF;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 0 0 ${u(3)} var(--sun)}
 .phase{position:absolute;z-index:2;font-weight:800;font-size:${u(14)};color:#fff;border-radius:${u(10)};padding:${u(2)} ${u(10)};line-height:1.1;text-align:center;box-shadow:0 ${u(3)} 0 rgba(0,0,0,.35);pointer-events:none}
 .phase small{display:block;font-size:${u(11)};opacity:.85}
-.phase.inspire{background:#7A4FD0}.phase.interpret{background:#2D7FB3}.phase.impart{background:#3FA34D}
+.phase.inspire,.phase.internalize{background:#7A4FD0}.phase.interpret{background:#2D7FB3}.phase.impart{background:#3FA34D}
 .node.inspire .disc,.node.teach .disc{background:#FFF7EA}
 .teachdisc{position:relative;display:flex;align-items:center;justify-content:center}.teachdisc i{position:absolute;right:${u(-6)};top:${u(-6)};background:var(--leaf);color:#fff;border-radius:50%;width:${u(20)};height:${u(20)};font-style:normal;font-weight:800;font-size:${u(14)};display:flex;align-items:center;justify-content:center}
 .meet .mbig{align-self:center;animation:pop .6s ease-out}.mprev{display:flex;align-items:center;gap:${u(8)};background:rgba(255,255,255,.1);border-radius:${u(14)};padding:${u(6)} ${u(10)};font-weight:700;font-size:${u(15)}}
@@ -8620,7 +8621,7 @@ window.__b2 = Object.assign(window.__b2 || {}, { FRIENDS, STAGES, stageOf, frien
    - A tracing book for every letter, small and big.
    - "With a grown-up" mode: a short tip in English and Kiswahili before each lesson, game,
      story and teach-back, so a caregiver can guide the session.
-   Each unit's Inspire step opens the rhyme or story that sparks that skill.
+   Each unit's Internalize step opens the rhyme or story that sparks that skill.
    ========================================================================== */
 const N_ = { C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, A4: 69, B4: 71, C5: 72 };
 const ph = s => s.split(' ').map(t => { const [n, b] = t.split(':'); return [N_[n], b ? +b : 1]; });
@@ -8767,7 +8768,7 @@ const Library = {
     Guide.maybe(k === 's' ? 'story' : 'rhyme', go);
   },
   render() {
-    const it = this.cur; const isS = this.kind === 's'; const top = `<div class="top"><button class="x" data-l="quit" aria-label="Close">${X_SVG}</button><div class="ph"><span class="on">${this.mode === 'inspire' ? 'Inspire' : isS ? 'Story' : 'Rhyme'}</span></div><button class="spk2" data-l="read" aria-label="Read it to me">${SPEAKER_SVG}</button></div>`;
+    const it = this.cur; const isS = this.kind === 's'; const top = `<div class="top"><button class="x" data-l="quit" aria-label="Close">${X_SVG}</button><div class="ph"><span class="on">${this.mode === 'inspire' ? 'Internalize' : isS ? 'Story' : 'Rhyme'}</span></div><button class="spk2" data-l="read" aria-label="Read it to me">${SPEAKER_SVG}</button></div>`;
     if (this.qi >= 0) return this.renderQ(top);
     let body;
     if (isS) { const [art, text] = it.pages[this.page]; body = `<div class="dotsbar">${it.pages.map((_, i) => `<i class="${i <= this.page ? 'on' : ''}"></i>`).join('')}</div><div class="sart"><svg viewBox="0 0 320 200">${art()}</svg></div><div class="stext" id="stext">${this.words(text)}</div>
@@ -9087,13 +9088,13 @@ const Offline = {
    ========================================================================== */
 const VID = [
   { art: () => `<div class="vstage sunrise">${safariBG()}<div class="vlogo">Somo<small>Somo means study</small></div></div>`, say: `Jambo! Welcome to Somo, where Kenyan children learn to read and count, the Kenyan way.` },
-  { art: () => `<div class="vstage"><div class="vfriends">${['kuku', 'kobe', 'twiga', 'tembo'].map((f, i) => `<span style="animation-delay:${i * .35}s">${friendFace(f, 'happy', 84)}<b>${FRIENDS[f].name}</b></span>`).join('')}</div></div>`, say: 'Why Somo? Kuku, Kobe, Twiga and Tembo are your learning friends. Each one is a real AI tutor who gets to know how you learn.' },
-  { art: () => `<div class="vstage"><div class="vbig">15<small>minutes a day</small></div><div class="vbars">${[30, 45, 60, 72, 85].map((h, i) => `<i style="height:${h}%;animation-delay:${i * .25}s"></i>`).join('')}</div></div>`, say: 'Just fifteen minutes a day helps you read better and count faster. Your grown-ups can see your progress every day.' },
-  { art: () => `<div class="vstage"><div class="vcard">${iconSVG('mango').replace('<svg ', '<svg width="80" height="80" ')}<div class="vq"><span>5</span><span>7</span><span>9</span></div></div></div>`, say: 'How to use it. First, a grown-up sets up your account. Then a quick game finds the right place for you to start. There is no right or wrong, just do your best.' },
-  { art: () => `<div class="vstage"><div class="vpath"><span class="p1">Inspire<small>rhyme or story</small></span><span class="p2">Interpret<small>games</small></span><span class="p3">Impart<small>teach a friend</small></span><span class="p4">At home<small>no screen</small></span></div></div>`, say: 'Every day, tap Continue. Each skill has four parts: Inspire, with a rhyme or a story. Interpret, with games. Impart, where you teach your friend. And an activity at home, away from the screen.' },
+  { art: () => `<div class="vstage"><div class="vfriends">${['kuku', 'kobe', 'twiga', 'tembo'].map((f, i) => `<span style="animation-delay:${i * .35}s">${friendFace(f, 'happy', 84)}<b>${FRIENDS[f].name}</b></span>`).join('')}</div></div>`, say: 'Why Somo? Kuku, Kobe, Kazi and Tembo are your learning friends. Each one is a real AI tutor who gets to know how you learn.' },
+  { art: () => `<div class="vstage"><div class="vbig">15<small>minutes a day</small></div><div class="vbars">${[30, 45, 60, 72, 85].map((h, i) => `<i style="height:${h}%;animation-delay:${i * .25}s"></i>`).join('')}</div></div>`, say: 'Just fifteen minutes a day helps you read better and count faster. You can learn by yourself: your friend talks you through every step. A grown-up is welcome to join you, but they do not need to sit with you every day.' },
+  { art: () => `<div class="vstage"><div class="vcard">${iconSVG('mango').replace('<svg ', '<svg width="80" height="80" ')}<div class="vq"><span>5</span><span>7</span><span>9</span></div></div></div>`, say: 'How to use it. You start at the very first step, Internalize. As you play, Somo learns what you know: it skips what you already know and gives more help where you need it.' },
+  { art: () => `<div class="vstage"><div class="vpath"><span class="p1">Internalize<small>rhyme or story</small></span><span class="p2">Interpret<small>games</small></span><span class="p3">Impart<small>teach a friend</small></span><span class="p4">At home<small>no screen</small></span></div></div>`, say: 'Every day, tap Continue. Each skill has four parts: Internalize, with a rhyme or a story. Interpret, with games. Impart, where you teach your friend. And an activity at home, away from the screen.' },
   { art: () => `<div class="vstage"><div class="vhelp">${friendFace('kobe', 'happy', 90)}<span class="hb2">Help</span></div></div>`, say: 'Stuck? Tap Help, and your friend will give you a hint. They never give away the answer, so you can find it yourself.' },
-  { art: () => `<div class="vstage"><div class="veggs">${['step', 'gold', 'daily'].map((k, i) => `<span style="animation-delay:${i * .3}s;width:calc(var(--u)*90)">${typeof chestSVG === 'function' ? chestSVG(CHEST_KIND[k]) : ''}</span>`).join('')}</div></div>`, say: 'Finish steps to win treasure chests. Open a chest to find stickers and coins, then dress up your friend!' },
-  { art: () => `<div class="vstage"><div class="vgrown">${GROWN_SVG}<b>Grown-ups</b><small>Parent page: progress story, learning gaps and a plan</small></div></div>`, say: 'Grown-ups, open the parent page any time. You will see a progress story, a chart of learning gaps, and a plan to help at home.' },
+  { art: () => `<div class="vstage"><div class="veggs">${['step', 'gold', 'daily'].map((k, i) => `<span style="animation-delay:${i * .3}s;width:calc(var(--u)*90)">${typeof chestSVG === 'function' ? chestSVG(CHEST_KIND[k]) : ''}</span>`).join('')}</div></div>`, say: 'Finish steps to win eggs for your basket. Tap an egg to crack it and find a surprise inside: stickers, coins and clothes for your friend!' },
+  { art: () => `<div class="vstage"><div class="vgrown">${GROWN_SVG}<b>Grown-ups</b><small>Grown-ups corner: progress story, learning gaps, a plan and the guestbook</small></div></div>`, say: 'Grown-ups, press and hold the grown-ups button to open your corner. You will see a progress story, a chart of learning gaps, a plan to help at home, and the guestbook.' },
   { art: () => `<div class="vstage sunrise">${safariBG()}<div class="vlogo">Let's go!<small>Twende!</small></div></div>`, say: 'Ready? Twende! Let\'s go!' },
 ];
 const Video = {
@@ -9128,7 +9129,7 @@ const GUIDE_STEPS = {
     'Tap "Accounts". Fill in the Parent part: your first name, how you are related to the child, and a 4-digit PIN. The PIN keeps the parent page for grown-ups.',
     'Fill in the Student part with your child: first name only, age, boy or girl, and their favourite animal friend.',
     'Let your child play the short starting game. It finds the right level. Do not help with the answers.',
-    'Every day, sit with your child for about 15 minutes. Tap "Continue". Turn on "Learning with a grown-up" to see a tip before each activity.',
+    'Every day, give your child about 15 minutes with Somo. Children can learn on their own: the friend speaks every step, so you do not need to sit with them every day. Join in when you can. Tap "Continue". Turn on "Learning with a grown-up" to see a tip before each activity.',
     'Do the "At home" activity in each unit together, away from the screen, then tap "We did it together!".',
     'Once a week, open "Parent page" with your PIN. Read the progress story, look at the learning-gap chart, and follow the plan.',
     'Optional: to use your own Claude key, open "AI key setup" from the Somo home page. Never share the key or put it in any file.'],
@@ -9892,7 +9893,7 @@ GUIDE_STEPS.parent = ['Open Somo on the phone or tablet your child will use, and
   'Tap "Accounts" and fill in the Student part with your child: first name only, age, boy or girl, and their favourite animal friend.',
   'Progress is saved online by itself, so it is safe if the phone is lost. The school admin then puts your child with a teacher (by age).',
   'Let your child play the short starting game. It finds the right level. Do not help with the answers.',
-  'Every day, sit with your child for about 15 minutes. Tap "Continue". Turn on "Learning with a grown-up" to see a tip before each activity.',
+  'Every day, give your child about 15 minutes with Somo. Children can learn on their own: the friend speaks every step, so you do not need to sit with them every day. Join in when you can. Tap "Continue". Turn on "Learning with a grown-up" to see a tip before each activity.',
   'Do the "At home" activity in each unit together, away from the screen, then tap "We did it together!".',
   'Questions about progress? Ask your child\'s teacher: they see everything your child does in Somo.'];
 GUIDE_STEPS.teacher = ['Ask the Somo admin to add you as a teacher. They give you a PIN and put students with you by age.',
@@ -10565,13 +10566,13 @@ window.__ky = Object.assign(window.__ky || {}, { Kids, Who });
 
 /* ============================================================================
    NEW SKILLS (Nov 2026): Number patterns (Stage 2) and Story sums (Stage 4)
-   Full Inspire → Interpret → Impart units, like every other skill:
+   Full Internalize → Interpret → Impart units, like every other skill:
    - pat "Number patterns": what comes next and the missing number; counting in 1s, 2s, 5s and 10s, forwards and back.
-     Inspire: "One, Two, Buckle My Shoe" (counting in twos). Level 1: 1s (and 2s) to 20; level 2: 2s, 5s, 10s to 50;
+     Internalize: "One, Two, Buckle My Shoe" (counting in twos). Level 1: 1s (and 2s) to 20; level 2: 2s, 5s, 10s to 50;
      level 3: forwards and back to 100, missing numbers too.
    - wp "Story sums": adding and taking away told as short Kenyan stories (mangoes, the matatu, shillings, chai, goats),
      read aloud, with pictures. Level 1: within 10; level 2: within 20; level 3: within 100.
-     Inspire: an original story, "Baraka's Market Day".
+     Internalize: an original story, "Baraka's Market Day".
    Games: Boda Boda Rush, Penalty King, Star Blaster and Mango Catcher (they already ask every number skill). No new game.
    Both skills are in the placement check, the mastery chart (by skill id), misconception tagging, the grown-up tips
    (English and Kiswahili) and the at-home activities.
@@ -10711,7 +10712,7 @@ LESSONS.wp = function () {
     ...youSteps('wp'),
   ];
 };
-/* ---------------- Inspire: a counting-in-twos rhyme and a market story ---------------- */
+/* ---------------- Internalize: a counting-in-twos rhyme and a market story ---------------- */
 if (!RHYME_LIB.some(r => r.skill === 'pat')) {
   const shoe = RHYME_LIB.find(r => r.id === 'shoe');
   if (shoe) RHYME_LIB.push({ ...shoe, id: 'shoe2', skill: 'pat', title: 'Buckle My Shoe: count in twos', q: [{ ask: 'Two, four, six... what comes next?', ans: '8', opts: ['8', '7', '10'] }, { ask: 'In the rhyme, what comes after "nine, ten"?', ans: 'a big fat hen', opts: ['a big fat hen', 'knock at the door', 'buckle my shoe'] }] });
@@ -10753,7 +10754,7 @@ const LOGO_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
    Every finished lesson phase and game round is logged: skill, unit, phase, activity, date, first-try correct, total,
    hints used and how long it took. It is kept on the phone and sent through the somo-progress function (table
    somo_attempts) when the child's progress is saved online. Teachers (somo4/) and the admin (somo3/) export it as CSV.
-   Phases: Inspire (rhyme or story, and the lesson), Interpret (games, read aloud), Impart (teach the friend),
+   Phases: Internalize (rhyme or story, and the lesson), Interpret (games, read aloud), Impart (teach the friend),
    Review (warm-up, Practice Boost). No free text and no personal details beyond the child's first name (added by the
    server from the child's record).
    ========================================================================== */
@@ -10786,7 +10787,7 @@ const Hints = { n: 0, t0: 0, reset() { this.n = 0; this.t0 = performance.now(); 
 { const _fin = L.finish; L.finish = function () {
     const kind = this.kind, id = this.id, sc = L.score || { right: 0, total: 0 }, secs = (performance.now() - Hints.t0) / 1000, hints = Hints.n;
     const r = _fin.call(this);
-    logAttempt({ skill: id, unit: kind ? '' : id, phase: kind ? 'Review' : 'Inspire', activity: kind === 'warmup' ? 'Warm-up' : kind === 'boost' ? 'Practice Boost' : 'Lesson: ' + (SHORT[id] || id), first_try: sc.right, total: sc.total, hints, secs });
+    logAttempt({ skill: id, unit: kind ? '' : id, phase: kind ? 'Review' : 'Internalize', activity: kind === 'warmup' ? 'Warm-up' : kind === 'boost' ? 'Practice Boost' : 'Lesson: ' + (SHORT[id] || id), first_try: sc.right, total: sc.total, hints, secs });
     return r;
   }; }
 /* game rounds (Interpret): right answers out of all, Kidi help taps, the round's length */
@@ -10801,9 +10802,9 @@ const RoundHelp = { n: 0 };
 /* teach the friend (Impart) */
 { const _st = Teach.start; Teach.start = function (id) { this.t0 = performance.now(); return _st.apply(this, arguments); }; }
 { const _hm = Teach.home; Teach.home = function () { if (this.n >= this.total && this.id) logAttempt({ skill: this.id, unit: this.id, phase: 'Impart', activity: 'Teach ' + Friend.name, first_try: this.got, total: this.total, hints: 0, secs: (performance.now() - (this.t0 || performance.now())) / 1000 }); return _hm.apply(this, arguments); }; }
-/* rhymes and stories (Inspire), with their questions */
+/* rhymes and stories (Internalize), with their questions */
 { const _op = Library.open; Library.open = function () { this.t0 = performance.now(); return _op.apply(this, arguments); }; }
-{ const _lf = Library.finish; Library.finish = function () { const it = this.cur; if (it) logAttempt({ skill: this.skill || it.skill || '', unit: this.mode === 'inspire' ? this.skill || '' : '', phase: 'Inspire', activity: (this.kind === 's' ? 'Story: ' : 'Rhyme: ') + it.title, first_try: this.got, total: (it.q || []).length, hints: 0, secs: (performance.now() - (this.t0 || performance.now())) / 1000 }); return _lf.apply(this, arguments); }; }
+{ const _lf = Library.finish; Library.finish = function () { const it = this.cur; if (it) logAttempt({ skill: this.skill || it.skill || '', unit: this.mode === 'inspire' ? this.skill || '' : '', phase: 'Internalize', activity: (this.kind === 's' ? 'Story: ' : 'Rhyme: ') + it.title, first_try: this.got, total: (it.q || []).length, hints: 0, secs: (performance.now() - (this.t0 || performance.now())) / 1000 }); return _lf.apply(this, arguments); }; }
 /* read aloud (Interpret) */
 { const _rf = ReadAloud.finish; ReadAloud.finish = function (grown) { const t0 = this.startedAt || this.t0open; const r = _rf.call(this, grown); const res = this.result; if (res) logAttempt({ skill: this.skill, unit: this.onDone ? this.skill : '', phase: 'Interpret', activity: 'Read aloud: ' + this.cur.title + (res.mode === 'grownup' ? ' (to a grown-up)' : ''), first_try: res.mode === 'mic' ? res.read : res.ok ? res.total : 0, total: res.total, hints: 0, secs: (performance.now() - (this.t0open || performance.now())) / 1000 }); return r; }; }
 { const _ro = ReadAloud.open; ReadAloud.open = function () { this.t0open = performance.now(); return _ro.apply(this, arguments); }; }
@@ -10943,7 +10944,7 @@ window.__ky = Object.assign(window.__ky || {}, { Theme, THEMES });
 
 /* ============================================================================
    DECORATED THEMES (Nov 2026): Kenyan celebrations and fun worlds. Each one changes the vibe, not just the colours:
-   moving decorations behind the path, a costume for the animal friends (Kuku, Kobe, Twiga and Tembo dress up), the
+   moving decorations behind the path, a costume for the animal friends (Kuku, Kobe, Kazi and Tembo dress up), the
    home greeting and extra praise words. All art is original and drawn in code (no characters from films or comics:
    "Fairy-tale magic" and "Superheroes" are Somo's own). The 9 palettes above are the "Kenyan colours" group.
    ========================================================================== */
@@ -11076,7 +11077,7 @@ Theme.apply();
    THE SKILL GRAPH (Nov 2026). Pure data, no browser code: tools/gen-curriculum.mjs and tools/simulate.mjs (in the
    Xprize-Kenya repo) read this same file, so CURRICULUM.md and the simulations always match the app.
    Each skill: stage (1 to 4), strand, prerequisites, names (English and Kiswahili) and its teaching steps.
-   path: true = a unit on the learning path (Inspire → Interpret → Impart). path: false = a skill practised in the
+   path: true = a unit on the learning path (Internalize → Interpret → Impart). path: false = a skill practised in the
    plug-in games of the games library (Michezo), opened when its prerequisites are met.
    ========================================================================== */
 const SKILL_GRAPH = {
@@ -11124,9 +11125,11 @@ if (typeof module !== 'undefined') module.exports = { SKILL_GRAPH, GRAPH_TAGS };
    Every answer is kept per skill as [day, right, hinted] (the last 10). An answer after a miss, with a hint or in a
    fix-it round is "hinted": it counts as practising, never as mastery.
    - learning: fewer than 3 answers.
-   - independent: 3 of the last 4 right with no help.
-   - mastered: 4 of the last 5 right with no help, on at least 2 different days, and the newest of them came on a
-     later day than the first (a spaced review). So a skill can never be mastered in one sitting.
+   - independent: 4 of the last 5 right with no help (Dec 2026: was 3 of the last 4).
+   - mastered (Dec 2026, made harder for the team): 5 of the last 6 right with no help and the newest answer right
+     with no help; and across the last 10 answers, the ones right with no help came on at least 3 different days,
+     the newest at least 2 days after the oldest (a delayed check: she kept it, not just did it today).
+     Before: 4 of the last 5 on 2 days.
    The window rolls, so a skill that slips drops back a state by itself. Stars map to states: practising 1,
    independent 2, mastered 3.
    ========================================================================== */
@@ -11134,9 +11137,10 @@ const MSTATE = ['not introduced', 'learning', 'practising', 'independent', 'mast
 function masteryState(h) {
   if (!h || !h.length) return 0; if (h.length < 3) return 1;
   const alone = x => x[1] && !x[2];
-  const l5 = h.slice(-5), ok5 = l5.filter(alone);
-  if (l5.length >= 5 && ok5.length >= 4) { const days = [...new Set(ok5.map(x => x[0]))]; if (days.length >= 2 && ok5[ok5.length - 1][0] !== ok5[0][0]) return 4; }
-  const l4 = h.slice(-4); if (l4.length >= 4 && l4.filter(alone).length >= 3) return 3;
+  const dayN = d => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(d); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : parseInt(String(d).replace(/\D/g, ''), 10) || 0; };
+  const l6 = h.slice(-6), ok6 = l6.filter(alone);
+  if (l6.length >= 6 && ok6.length >= 5 && alone(h[h.length - 1])) { const okAll = h.slice(-10).filter(alone), days = [...new Set(okAll.map(x => x[0]))]; if (days.length >= 3 && dayN(okAll[okAll.length - 1][0]) - dayN(okAll[0][0]) >= 2) return 4; }
+  const l5 = h.slice(-5); if (l5.length >= 5 && l5.filter(alone).length >= 4) return 3;
   return 2;
 }
 const stateStars = s => s >= 4 ? 3 : s >= 3 ? 2 : s >= 2 ? 1 : 0;
@@ -11523,7 +11527,7 @@ window.__ky = Object.assign(window.__ky || {}, { Michezo, Lib });
 
 /* ============================================================================
    THE PATH ADJUSTS TO THE CHILD (Nov 2026)
-   1. Show me first: before a new unit, a quick check (4 new questions, no hints). 4 of 4 right → "You already know
+   1. Show me first: before a new unit, a quick check (5 new questions, no hints; Dec 2026: was 4). 5 of 5 right → "You already know
       it!": the lesson and games are skipped (the child still teaches the friend, and the skill is reviewed later).
       Two misses end the check early and the unit starts as usual, so nobody struggles through a test.
    2. More help when it is hard: when 3 of the last 5 answers in a skill needed help or were missed, the unit grows:
@@ -11581,16 +11585,22 @@ const Adapt = {
   cs: null,
   check(id, i) {
     AD().checked[id] = todayKey(); Store.save(); this.cs = { id, i, n: 0, r: 0, miss: 0 };
-    const steps = Array.from({ length: 4 }, (_, k) => quizStep(id, k === 0 ? `Show me what you know about ${SHORT[id]}! If you know it, we skip ahead.` : ''));
+    const steps = Array.from({ length: 5 }, (_, k) => quizStep(id, k === 0 ? `Show me what you know about ${SHORT[id]}! If you know it, we skip ahead.` : ''));
     L.custom(id, steps, 'check', null);
   },
   checkDone() {
     const c = this.cs; L.kind = null; App.state = 'lessondone'; const id = c.id;
-    if (c.r >= 4) {
+    if (c.r >= 5) {
       for (const s of unitSteps(id)) if (['inspire', 'learn', 'g'].includes(s.k)) markStep(id, s);
       AD().skipped[id] = todayKey(); adLog(`You already knew ${SHORT[id]}, so we skipped ahead.`); Store.save(); Sfx.play('fanfare'); confetti(40);
-      setScreen(`<div class="scr dim jr"><div style="align-self:center">${kidiMini('happy', 110)}</div><div class="h2" style="text-align:center">You already know it!</div><div class="sub" style="text-align:center">4 of 4 right. We skip the lesson and games for ${esc(SHORT[id])}. Now teach ${esc(friendFor(id).name)}!</div><button class="btn go" data-j="continue">Teach ${esc(friendFor(id).name)}</button><button class="btn ghost" data-j="home">Map</button></div>`);
+      setScreen(`<div class="scr dim jr"><div style="align-self:center">${kidiMini('happy', 110)}</div><div class="h2" style="text-align:center">You already know it!</div><div class="sub" style="text-align:center">5 of 5 right. We skip the lesson and games for ${esc(SHORT[id])}. Now teach ${esc(friendFor(id).name)}!</div><button class="btn go" data-j="continue">Teach ${esc(friendFor(id).name)}</button><button class="btn ghost" data-j="home">Map</button></div>`);
       Speech.say(`You already know ${SHORT[id]}! We skip ahead. Now teach ${friendFor(id).name}!`); App.step = null; return;
+    }
+    if (c.r === 4 && c.n === 5) { /* Dec 2026: 4 of 5 skips the lesson; the games stay, for a little practice */
+      for (const s of unitSteps(id)) if (['inspire', 'learn'].includes(s.k)) markStep(id, s);
+      AD().skipped[id] = todayKey(); adLog(`You knew most of ${SHORT[id]}, so we skipped the lesson and went to the games.`); Store.save(); Sfx.play('good'); confetti(24);
+      setScreen(`<div class="scr dim jr"><div style="align-self:center">${kidiMini('happy', 110)}</div><div class="h2" style="text-align:center">You know most of it!</div><div class="sub" style="text-align:center">4 of 5 right. We skip the lesson for ${esc(SHORT[id])}. Let's play the games!</div><button class="btn go" data-j="continue">Play</button></div>`);
+      Speech.say(`You know most of ${SHORT[id]}! We skip the lesson. Let's play the games!`); App.step = null; return;
     }
     setScreen(`<div class="scr dim jr"><div style="align-self:center">${kidiMini('happy', 110)}</div><div class="h2" style="text-align:center">Let's learn it together!</div><div class="sub" style="text-align:center">${esc(SHORT[id])} is new. ${esc(friendFor(id).name)} will show you.</div><button class="btn go" data-ad="start" data-id="${id}" data-i="${c.i}">Let's go!</button></div>`);
     Speech.say(`${SHORT[id]} is new. Let's learn it together!`);
@@ -11637,6 +11647,463 @@ $('#stage').addEventListener('click', e => { if (e.target.closest('[data-j="stra
 { const u = n => `calc(var(--u)*${n})`; const el = document.createElement('style'); el.textContent = `.myplan{display:flex;flex-direction:column;gap:${u(3)};background:rgba(255,248,236,.94);color:#2B1E17;border-radius:${u(14)};padding:${u(8)} ${u(12)};font-size:${u(14)};border-left:${u(6)} solid #F2B829}.myplan b{font-size:${u(15)}}
 .jopt.pick{border-color:#F2B829!important;background:#FFF3C4!important}`; document.head.appendChild(el); }
 window.__ky = Object.assign(window.__ky || {}, { Adapt, struggling, AD });
+
+/* ============================================================================
+   TEAM KENYA REQUESTS (Dec 2026, from Olivia's list). Added on top of everything else: nothing earlier is deleted,
+   old screens and code stay; this layer changes what the child sees first and how things connect.
+   1. First launch: a picture-only "watch, then do it" start (an animated hand taps an egg, then drags a mango
+      into a basket, with sound effects and no words), then the welcome video, then straight to the very first
+      step of the path (Internalize). No placement quiz and no account screen before learning. Personalizing
+      starts in lesson 1 ("show me first" and more help when it is hard). A grown-up can still set up the account
+      or run the old placement check from the grown-ups panel.
+   2. A calmer home: Continue, the day plan, the path. Everything else sits behind one "More" button. Games
+      (Michezo), the closet and themes open later, after a few steps. Turi's trail button is gone (its page stays).
+   3. Eggs again, as the ONE reward system: the treasure chests are now eggs (hen egg for a step, guinea-fowl egg
+      for a whole skill, duck egg once a day, ostrich egg for a new level). Tap three times to crack one; it
+      splits open and a surprise pops out: a sticker, or clothes for the friend, plus coins and an egg fact.
+   4. The 15-minute day: a time limit for the whole app (15 minutes a day; a grown-up can change it or add 5 more
+      minutes), a day plan (warm-up, learn, play, mission), and an off-screen mission at the end, with a badge
+      and a spoken message for a grown-up (English and Kiswahili). It never stops a question half-way.
+   5. Each animal friend has its own voice (pitch and speed); Twiga the giraffe is now Kazi.
+   6. "Sing along": the voice sings the rhyme with the marimba.
+   7. Stories and rhymes light up the words on the page as they are read (not in a separate subtitle box), and
+      "My turn" lets the child say each sentence after the friend.
+   8. "My lessons": look back at every earlier level and lesson. Grown-ups can open any lesson as a preview
+      (nothing is saved).
+   9. Learning gain: each skill's first 5 answers are kept as a starting point; once the skill has answers 2 or
+      more days later, the gain is the difference (percentage points). Shown in the grown-ups panel.
+   10. Games run a little slower (the round clock at 3/4 speed): more time in every game.
+   11. Themes: three Kenyan themes first; the rest behind "More themes".
+   12. The voice pack loads in small pieces, only when a line needs them (audio/ogg/ and audio/mp3/).
+   13. The grown-ups panel (press and hold) has the progress story, guestbook and polls, the time limit, lesson
+       preview and learning gain again.
+   ========================================================================== */
+const TM = () => S.team || (S.team = { ob: false, seen: {}, missions: {}, gain: {}, extra: {}, badges: 0 });
+const Team = { redoPlace: false, snap: null };
+
+/* ---------------- 5. voices: every friend sounds different ---------------- */
+const VOICE_ID = { kuku: [1.08, 1.3], kobe: [0.88, 0.8], twiga: [1.03, 1.15], tembo: [0.85, 0.65] };
+Speech.vrate = () => (VOICE_ID[Friend.id] || [1])[0];
+Speech.vpitch = () => (VOICE_ID[Friend.id] || [1, 1.05])[1];
+
+/* ---------------- 12. the voice pack in small pieces ---------------- */
+const djb2 = k => { let h = 5381; for (let i = 0; i < k.length; i++) h = (h * 33 + k.charCodeAt(i)) >>> 0; return h; };
+const Shards = {
+  n: 0, dir: '', got: {}, loading: {},
+  async load(i) {
+    if (this.got[i]) return; if (this.loading[i]) return this.loading[i];
+    return (this.loading[i] = (async () => {
+      const url = new URL(`${this.dir}${String(i).padStart(2, '0')}.json`, location.href).href; let j = null;
+      try { if ('caches' in window) { const c = await caches.open(OFF_AUDIO); const hit = await c.match(url, { ignoreSearch: true }); if (hit) j = await hit.json(); } } catch (e) { }
+      if (!j) { try { const r = await fetch(url); if (r.ok) { const b = await r.clone().blob(); j = await r.json(); try { if ('caches' in window) await (await caches.open(OFF_AUDIO)).put(url, new Response(b, { headers: { 'content-type': 'application/json' } })); } catch (e) { } } } catch (e) { } }
+      if (j && Speech.pack) { Object.assign(Speech.pack, j); this.got[i] = true; }
+      delete this.loading[i];
+    })());
+  },
+  need(text) { if (!this.n) return Promise.resolve(); const ids = [...new Set(chunk(String(text)).map(p => djb2(p.k) % this.n))].filter(i => !this.got[i]); return ids.length ? Promise.all(ids.map(i => this.load(i))) : Promise.resolve(); },
+  /* the rest goes into the offline cache in the background, one small piece at a time (not into memory) */
+  async fill() {
+    if (!('caches' in window)) return; let c; try { c = await caches.open(OFF_AUDIO); } catch (e) { return; }
+    let have = 0;
+    for (let i = 0; i < this.n; i++) {
+      const url = new URL(`${this.dir}${String(i).padStart(2, '0')}.json`, location.href).href;
+      try { if (!(await c.match(url, { ignoreSearch: true }))) { await new Promise(r => setTimeout(r, App.state === 'play' ? 4000 : 1200)); const r = await fetch(url); if (r.ok) await c.put(url, r); } have++; } catch (e) { }
+    }
+    if (have >= this.n) { OfflineApp.ready = true; if (App.state === 'hub') OfflineApp.badge(); }
+  },
+};
+{ const _load = Speech.load; Speech.load = async function (force) {
+    let ogg = ''; try { ogg = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"'); } catch (e) { }
+    const ua = navigator.userAgent, safari = /iP(hone|ad|od)/.test(ua) || (/Safari/.test(ua) && !/Chrome|Chromium|Android|Firefox/.test(ua));
+    const fmt = force || (ogg && !safari ? 'ogg' : 'mp3'), dir = (window.AUDIO_BASE || '') + `audio/${fmt}/`;
+    try { const r = await fetch(dir + 'index.json'); if (r.ok) { const ix = await r.json(); if (ix && ix.n) { this.fmt = fmt; this.pack = {}; this.cache.clear(); Shards.n = ix.n; Shards.dir = dir; Shards.got = {}; setTimeout(() => Shards.fill(), 20000); return; } } } catch (e) { }
+    return _load.call(this, force); /* no pieces on this server: the whole pack, as before */
+  }; }
+{ const _c = Speech.clips; Speech.clips = async function (text, tok, opt) { if (Shards.n && this.pack) await Shards.need(text); if (tok !== this.tok) return true; return _c.call(this, text, tok, opt); }; }
+{ const _k = Speech.sayKidi; Speech.sayKidi = async function (text) { if (Shards.n && this.pack && text) await Shards.need(text); return _k.call(this, text); }; }
+
+/* ---------------- 10. a little more time in every game ---------------- */
+{ const _b = Round.begin; Round.begin = function (game, mode) { _b.call(this, game, mode); this.clock = 0.75; }; }
+
+/* ---------------- 1. first launch: watch, then do it; no quiz ---------------- */
+const HAND_SVG = '<svg viewBox="0 0 60 70" width="100%" height="100%" aria-hidden="true"><path d="M22 6q6-4 9 2v26l4-14q5-5 9 1l-2 15 4-9q5-3 8 2l-3 14q-2 18-14 25H24Q12 62 8 46l-4-14q2-6 8-3l6 10V8z" fill="#FFE2C4" stroke="#7A4A2A" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+const Onboard = {
+  st: 0, then: null, drag: null,
+  show(then) {
+    this.then = then; this.st = 0; Speech.stop(); document.body.classList.add('tob'); App.state = 'onboard'; Round.game = null; App.attract = null; HUD.show(false); Card.hide(); Music.stop(); this.render();
+  },
+  render() {
+    const egg = this.st === 0, done = this.st >= 2;
+    setScreen(`<div class="scr ob" role="application" aria-label="Watch the hand, then do the same">
+      <div class="obstage">${egg ? `<button class="obegg" data-t="obegg" aria-label="Tap the egg">${obEgg(0)}</button><div class="obhand tap">${HAND_SVG}</div>`
+        : `<div class="obbasket" id="obbasket">${obBasket()}</div><button class="obmango${done ? ' in' : ''}" id="obmango" data-t="obmango" aria-label="Move the mango to the basket">${iconSVG('mango').replace('<svg ', '<svg width="100%" height="100%" ')}</button>${done ? '' : '<div class="obhand drag">' + HAND_SVG + '</div>'}`}</div>
+      <div class="obdots"><i class="${this.st >= 0 ? 'on' : ''}"></i><i class="${this.st >= 1 ? 'on' : ''}"></i></div></div>`);
+    if (!egg && !done) this.wireDrag();
+  },
+  tapEgg(el) {
+    this.taps = (this.taps || 0) + 1; Sfx.play('crack'); el.innerHTML = obEgg(this.taps); el.classList.remove('wob'); void el.offsetWidth; el.classList.add('wob');
+    if (this.taps >= 3) { Sfx.play('pop'); setTimeout(() => Sfx.play('good'), 200); confetti(20); setTimeout(() => { this.st = 1; this.render(); Sfx.play('whistle'); }, 900); }
+  },
+  wireDrag() {
+    const m = $('#obmango'), b = $('#obbasket'); if (!m || !b) return; let sx = 0, sy = 0, on = false;
+    const drop = (x, y) => { const r = b.getBoundingClientRect(); if (x > r.left - 20 && x < r.right + 20 && y > r.top - 30 && y < r.bottom + 20) this.win(); else { m.style.transform = ''; Sfx.play('pop'); } };
+    m.addEventListener('pointerdown', e => { on = true; sx = e.clientX; sy = e.clientY; m.setPointerCapture(e.pointerId); m.classList.add('held'); Sfx.play('click'); });
+    m.addEventListener('pointermove', e => { if (on) m.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px)`; });
+    m.addEventListener('pointerup', e => { if (!on) return; on = false; m.classList.remove('held'); const moved = Math.hypot(e.clientX - sx, e.clientY - sy); if (moved < 12) { this.picked = true; m.classList.add('picked'); return; } drop(e.clientX, e.clientY); });
+    b.addEventListener('click', () => { if (this.picked) this.win(); });
+  },
+  win() { if (this.st >= 2) return; this.st = 2; setTimeout(() => document.body.classList.remove('tob'), 1500); Sfx.play('catch'); setTimeout(() => { Sfx.play('fanfare'); confetti(40); }, 150); this.render(); setTimeout(() => { const f = this.then; this.then = null; if (f) f(); }, 1500); },
+};
+function obEgg(cr) {
+  const cracks = ['', '<path d="M34 52l8 6 6-8 8 7 6-6" stroke="#6E5644" stroke-width="2.4" fill="none"/>', '<path d="M30 52l8 6 6-8 8 7 6-6 8 6M46 50l-2-10M60 51l4-8" stroke="#6E5644" stroke-width="2.6" fill="none"/>', ''][Math.min(3, cr)];
+  if (cr >= 3) return `<svg viewBox="0 0 100 130" width="100%" height="100%"><path d="M20 70q30 24 60 0q0 50-30 50T20 70z" fill="#F2DDBE" stroke="#C9B49A" stroke-width="2"/><g transform="translate(30 30)">${iconSVG('mango').replace('<svg ', '<svg width="40" height="40" ')}</g></svg>`;
+  return `<svg viewBox="0 0 100 130" width="100%" height="100%"><ellipse cx="50" cy="122" rx="34" ry="5" fill="rgba(0,0,0,.25)"/><path d="M50 8C92 8 88 118 50 118C12 118 8 8 50 8z" fill="#F2DDBE" stroke="#C9B49A" stroke-width="2"/>${cracks}</svg>`;
+}
+const obBasket = () => '<svg viewBox="0 0 64 44" width="100%" height="100%"><path d="M4 6h56l-7 36H11z" fill="#D9A251"/><g stroke="#8C5A2E" stroke-width="2"><path d="M5 14h54M6 22h52M8 30h48"/></g><rect x="5" y="16" width="54" height="4" fill="#C23B2A"/></svg>';
+{ const _pi = showPlaceIntro; showPlaceIntro = function () {
+    if (Team.redoPlace) { Team.redoPlace = false; return _pi(); }
+    if (!TM().ob && !VIEW) return Onboard.show(() => { TM().ob = true; Store.save(); showPlaceIntro(); });
+    if (!KY().seenVideo && !KY().noVideo) { KY().seenVideo = true; kSave(); return Video.open(() => showPlaceIntro()); }
+    const j = J(); if (!j.placed) j.placed = { num: 0, lit: 0, at: todayKey(), skipped: 'start' }; j.strand = j.strand || 'lit'; Store.save(); showHome();
+  }; }
+/* the grown-ups button "Redo the placement check" still runs the old check */
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-j="replace"]')) Team.redoPlace = true; }, true);
+/* no account yet: the friend calls her "Rafiki" (friend) until a grown-up adds a name */
+{ const _aa = applyAccount; applyAccount = function () { const a = KY().account; if (!(a && a.student && a.student.name)) LEARNER = 'Rafiki'; return _aa(); }; }
+
+/* ---------------- 2. a calmer home ---------------- */
+const stepsDone = () => Object.keys(J().done || {}).length;
+const UNLOCK = [
+  { id: 'stories', at: 2, sel: '[data-l="lib"]', say: 'New! The story corner is open. Rhymes, stories and tracing!' },
+  { id: 'games', at: 5, sel: '[data-j="arcade"]', say: 'New! Michezo is open. You can play games now!' },
+  { id: 'closet', at: 7, sel: '[data-r="closet"]', say: 'New! Your friend has a closet. Dress them up with your egg surprises!' },
+  { id: 'themes', at: 9, sel: '[data-k="themes"]', say: 'New! Themes are open in More. Pick a world for your friends!' },
+];
+const unlocked = id => { const u = UNLOCK.find(x => x.id === id); return !u || VIEW || stepsDone() >= u.at || !!TM().seen['all']; };
+const KEEP_HOME = ['school', 'who'];
+Team.more = [];
+Team.home = function () {
+  const scr = document.querySelector('#screen .scr.jr'); if (!scr) return;
+  const kf = scr.querySelector('.kfeat');
+  if (kf) {
+    kf.querySelectorAll('a[href*="trail"]').forEach(a => a.remove()); /* Turi's trail: the button is gone, the page stays */
+    Team.more = [];
+    for (const b of [...kf.children]) { if (KEEP_HOME.includes(b.dataset.k)) continue; if (b.dataset.k === 'themes' && !unlocked('themes')) { b.remove(); continue; } Team.more.push(b.outerHTML); b.remove(); }
+    const gs = scr.querySelector('.guidesw'); if (gs) { Team.more.push(gs.outerHTML.replace('guidesw', 'guidesw inmore')); gs.remove(); }
+    kf.insertAdjacentHTML('beforeend', `<button data-t="more" class="tmore"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="12" r="2.6" fill="#2B1E17"/><circle cx="12" cy="12" r="2.6" fill="#2B1E17"/><circle cx="19" cy="12" r="2.6" fill="#2B1E17"/></svg><span>More</span></button>`);
+    kf.classList.add('tslim');
+  }
+  for (const u of UNLOCK) if (!unlocked(u.id)) scr.querySelectorAll(u.sel).forEach(x => { if (u.id === 'closet' && x.classList.contains('lvl')) { x.dataset.r = ''; x.classList.add('nolink'); return; } x.remove(); });
+  scr.querySelectorAll('.row').forEach(r => { if (!r.children.length) r.remove(); });
+  const stb = scr.querySelector('[data-r="stickers"]'); if (stb) { const n = RW().chests.length; stb.setAttribute('aria-label', 'Egg basket'); const ic = stb.querySelector('svg'); if (ic) ic.outerHTML = BASKET_SVG(Math.max(1, n)); }
+  /* the day plan, under Continue */
+  const go = scr.querySelector('[data-j="continue"]'); if (go && !VIEW) go.insertAdjacentHTML('afterend', Day.planHTML());
+  /* something new just opened: say so once */
+  if (!VIEW) for (const u of UNLOCK) if (unlocked(u.id) && !TM().seen[u.id] && stepsDone() >= u.at) { TM().seen[u.id] = todayKey(); Store.save(); setTimeout(() => { if (App.state === 'hub') { Speech.say(u.say, { queue: true }); const el = document.querySelector('#screen ' + u.sel); if (el) el.classList.add('tnew'); } }, 1600); break; }
+};
+Team.showMore = function () {
+  App.state = 'more'; Round.game = null; App.attract = null; HUD.show(false); Card.hide();
+  setScreen(`<div class="scr jr"><div class="toprow"><button class="hb" data-j="home" aria-label="Back">${BACK_SVG}</button><div class="h2" style="flex:1">More</div>${coinsHTML()}</div>
+    <div class="kfeat tmorelist">${Team.more.join('')}<button data-t="lessons"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#7A4FD0"/><path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span>My lessons</span></button></div>${grownBtn()}</div>`);
+  Speech.say('More things to do.');
+};
+
+/* ---------------- 3. eggs: the one reward system ---------------- */
+const EGG_T = {
+  step: { name: 'Hen egg', sw: 'yai la kuku', shell: '#F2DDBE', spot: null, s: 1, title: 'A hen egg!', say: 'An egg for you! Tap it three times to crack it!', facts: ['A hen sits on her egg for 21 days. Then the chick hatches!', 'An eggshell is made of the same stuff as chalk.', 'A chick has a tiny egg tooth on its beak to crack the shell.', 'There is a little air pocket inside the round end of an egg.'] },
+  gold: { name: 'Guinea-fowl egg', sw: 'yai la kanga', shell: '#E9CFA6', spot: '#8C5A2E', s: 1, title: 'A guinea-fowl egg!', say: 'A guinea-fowl egg! You finished a whole skill! Tap it three times!', facts: ['Guinea-fowl eggs have very thick, hard shells, with little brown spots.', 'Guinea fowl live in big groups. They call loudly when danger is near, like a village alarm!'] },
+  daily: { name: 'Duck egg', sw: 'yai la bata', shell: '#DCEBE4', spot: null, s: 1.05, title: 'Your daily duck egg!', say: 'Your daily duck egg! Tap it three times to crack it!', facts: ['Duck eggs are bigger than hen eggs.', 'Ducklings can walk and swim soon after they hatch.'] },
+  level: { name: 'Ostrich egg', sw: 'yai la mbuni', shell: '#FFF4DE', spot: null, s: 1.25, title: 'Level up! An ostrich egg!', say: 'Level up! A giant ostrich egg! Tap it three times!', facts: ['An ostrich egg is the biggest egg of any bird. It weighs as much as about 24 hen eggs!', 'An ostrich egg takes about 42 days to hatch.', 'Ostrich fathers sit on the eggs at night, and mothers sit on them in the day.'] },
+};
+for (const k of Object.keys(CHEST_KIND)) CHEST_KIND[k].egg = EGG_T[k] ? k : 'step';
+function eggArt(k, crack = 0) {
+  const e = EGG_T[k] || EGG_T.step; let spots = '';
+  if (e.spot) for (let i = 0; i < 22; i++) { const a = i * 2.39, r = (i % 7) / 7; spots += `<circle cx="${(50 + Math.cos(a) * 34 * r).toFixed(1)}" cy="${(64 + Math.sin(a) * 44 * r).toFixed(1)}" r="${1.2 + (i % 3) * .5}" fill="${e.spot}" opacity=".7"/>`; }
+  const cr = ['', '<path d="M30 58l8 6 6-8 8 7 6-6 8 5" stroke="#6E5644" stroke-width="2.2" fill="none"/>', '<path d="M24 58l8 6 6-8 8 7 6-6 8 6 8-5M44 56l-2-10M58 57l4-8M36 64l-3 9" stroke="#6E5644" stroke-width="2.4" fill="none"/>'][Math.min(2, crack)];
+  return `<svg viewBox="0 0 100 130" class="chestsvg eggsvg" aria-hidden="true"><ellipse cx="50" cy="122" rx="34" ry="5" fill="rgba(0,0,0,.25)"/><path d="M50 8C92 8 88 118 50 118C12 118 8 8 50 8z" fill="${e.shell}" stroke="#C9B49A" stroke-width="2"/>${spots}<ellipse cx="36" cy="34" rx="7" ry="12" fill="#fff" opacity=".45"/>${cr}</svg>`;
+}
+/* the welcome video and anything else that draws a chest now draws an egg */
+chestSVG = function (c) { return eggArt(c && c.egg || 'step'); };
+Chest.show = function (ch) {
+  this.open = true; this.cur = ch; this.opened = false; this.taps = 0; const k = CHEST_KIND[ch.k] ? CHEST_KIND[ch.k].egg : 'step', e = EGG_T[k] || EGG_T.step;
+  const title = ch.k === 'level' ? `Level ${ch.n}! An ostrich egg!` : ch.k === 'gold' && ch.id ? `${SHORT[ch.id]}: a guinea-fowl egg!` : e.title;
+  let el = $('#chest'); if (!el) { el = document.createElement('div'); el.id = 'chest'; $('#stage').appendChild(el); }
+  el.hidden = false; el.innerHTML = `<div class="ctitle">${esc(title)}<small style="display:block;font-size:.6em;opacity:.85">${esc(e.sw)}</small></div><button class="cbox tegg" data-r="openchest" aria-label="Tap the egg to crack it" style="--es:${e.s}">${eggArt(k, 0)}</button><div class="chint">Tap, tap, tap!</div>`;
+  Sfx.play(ch.k === 'level' ? 'fanfare' : 'cluck'); Speech.say(ch.k === 'level' ? `Level up! You are level ${ch.n}! A giant ostrich egg! Tap it three times!` : ch.k === 'gold' && ch.id ? `A guinea-fowl egg! You finished ${SHORT[ch.id]}! Tap it three times!` : e.say);
+};
+Chest.reveal = function () {
+  if (this.opened) return; const ch = this.cur, c = CHEST_KIND[ch.k] || CHEST_KIND.step, k = c.egg || 'step', e = EGG_T[k] || EGG_T.step, el = $('#chest'); const box = el.querySelector('.cbox');
+  this.taps = (this.taps || 0) + 1; Sfx.play('crack'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+  if (this.taps < 3) { box.innerHTML = eggArt(k, this.taps); return; }
+  this.opened = true; const rw = RW(), L0 = levelInfo();
+  /* the surprise: clothes for the friend (sometimes, from the bigger eggs) or a sticker; coins always */
+  const outfit = ch.k !== 'step' && Math.random() < .4 ? pick(R, CLOSET.filter(x => !rw.owned.includes(x.id) && x.lv <= L0.n)) : null;
+  const coins = ri(R, c.coins[0], c.coins[1]); let prize, line, extra = 0;
+  if (outfit) { rw.owned.push(outfit.id); rw.wear[outfit.slot] = outfit.id; prize = `<div class="cstk rare">${kidiMini('happy', 120, { [outfit.slot]: outfit.id })}<b>${esc(outfit.name)}</b><span class="rar">New clothes for ${esc(Friend.name)}!</span></div>`; line = `${outfit.name} for ${Friend.name}! ${Friend.name} is wearing it now.`; if (typeof dressFab === 'function') dressFab(); }
+  else { const st = rollSticker(c.w); const had = rw.stickers[st.id] || 0; rw.stickers[st.id] = had + 1; extra = had ? 10 : 0; prize = `<div class="cstk ${st.r}">${stickerArt(st, 120)}<b>${esc(st.name)}</b><span class="rar">${st.r === 'epic' ? 'Golden!' : st.r === 'rare' ? 'Rare!' : had ? 'Again!' : 'New sticker!'}</span></div>`; line = had ? `${st.name} again! Plus 10 coins!` : st.r === 'epic' ? `Wow! A golden sticker: ${st.name}!` : `New sticker: ${st.name}!`; }
+  S.coins += coins + extra; rw.eggs = (rw.eggs || 0) + 1; Store.save(); const fact = pick(R, e.facts);
+  box.classList.add('split'); box.innerHTML = `<span class="etop">${eggArt(k, 2)}</span><span class="ebot">${eggArt(k, 2)}</span>`;
+  Sfx.play('pop'); setTimeout(() => { Sfx.play('good'); confetti(36); }, 300);
+  setTimeout(() => {
+    const h = el.querySelector('.chint'); if (h) h.remove();
+    el.insertAdjacentHTML('beforeend', `<div class="creveal">${prize}<div class="ccoins">${COIN_SVG.replace('<svg ', '<svg width="34" height="34" ')}<b>+${coins + extra}</b></div><div class="efact"><b>Egg fact</b> ${esc(fact)}</div><button class="btn go" data-r="closechest">Yay!</button></div>`);
+    Speech.say(line + ' ' + fact);
+  }, 700);
+};
+/* the sticker book is the egg basket now (stickers come from eggs) */
+{ const _ss = showStickers; showStickers = function () { _ss(); const h = document.querySelector('#screen .h2'); if (h) h.textContent = 'My egg basket'; const sb = document.querySelector('#screen .sub'); if (sb) sb.textContent = `${sb.textContent.split('.')[0]}. Crack eggs to find more. Eggs cracked: ${RW().eggs || 0}. Mission badges: ${TM().badges || 0}.`; }; }
+{ const _sc = showCloset; showCloset = function () { _sc(); document.querySelectorAll('#screen .sub').forEach(x => { x.textContent = x.textContent.replace(/chests/g, 'eggs'); }); }; }
+const BASKET_SVG = n => `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">${Array.from({ length: Math.min(3, n) }, (_, i) => `<ellipse cx="${20 + i * 12}" cy="${24 - (i % 2) * 3}" rx="6" ry="8" fill="${['#F2DDBE', '#DCEBE4', '#E9CFA6'][i % 3]}" stroke="#C9B49A"/>`).join('')}<path d="M8 26h48l-6 30H14z" fill="#D9A251"/><g stroke="#8C5A2E" stroke-width="2"><path d="M9 34h46M10 42h44M12 50h40"/></g><rect x="9" y="36" width="46" height="4" fill="#C23B2A"/><path d="M18 26q14-24 28 0" fill="none" stroke="#6B4226" stroke-width="3"/></svg>`;
+
+/* ---------------- 4. the 15-minute day ---------------- */
+TimeCap.cap = function () { return Math.max(5, Math.min(60, +(KY().capMin) || 15)) + (TM().extra[todayKey()] || 0); };
+const CALM = ['hub', 'results', 'lessondone', 'library', 'stickers', 'closet', 'themes', 'more', 'arcade', 'lib', 'certs', 'sheet', 'placedone', 'lessons'];
+const MISSIONS = {
+  num: [['Find 3 stones outside. Count them, and show your big sister, big brother or Mwalimu.', 'Tafuta mawe matatu nje. Yahesabu, kisha mwonyeshe dada, kaka au Mwalimu.', 'stones'],
+    ['Count the cups in your house. Tell a grown-up how many.', 'Hesabu vikombe nyumbani. Mwambie mtu mzima ni vingapi.', 'cup'],
+    ['Put beans in two little piles. Which pile has more? Show someone.', 'Weka maharagwe mafungu mawili madogo. Fungu lipi lina zaidi? Mwonyeshe mtu.', 'pot'],
+    ['Clap and count to 10 with someone at home.', 'Piga makofi na kuhesabu hadi 10 na mtu nyumbani.', 'ball']],
+  lit: [['Find 3 things at home that start with the sound you learned today. Show a grown-up.', 'Tafuta vitu vitatu nyumbani vinavyoanza na sauti uliyojifunza leo. Mwonyeshe mtu mzima.', 'hat'],
+    ['Tell a story about a goat to someone at home. Use your hands!', 'Msimulie mtu nyumbani hadithi kuhusu mbuzi. Tumia mikono yako!', 'goat'],
+    ['Draw a letter in the sand or dust with a stick. Say its sound.', 'Chora herufi mchangani kwa kijiti. Sema sauti yake.', 'sun'],
+    ['Say a rhyme to your little brother or sister.', 'Mwimbie mdogo wako wimbo wa vina.', 'kite']],
+};
+const Day = {
+  used() { return TimeCap.used(); }, cap() { return TimeCap.cap(); },
+  over() { return !VIEW && JR.loaded && J().placed && this.used() >= this.cap(); },
+  planHTML() {
+    const u = this.used(), c = this.cap(), f = c / 15; const parts = [['Warm-up', 3], ['Learn', 5], ['Play', 5], ['Mission', 2]]; let t = 0;
+    const segs = parts.map(([n, m]) => { const a = t * f, b = (t + m) * f; t += m; const fill = Math.max(0, Math.min(1, (u - a) / (b - a))); return `<span class="dseg${u >= a && u < b ? ' now' : ''}" aria-label="${n}"><i style="width:${Math.round(fill * 100)}%"></i><b>${n}</b></span>`; }).join('');
+    return `<div class="dplan" aria-label="Today: ${Math.round(Math.max(0, c - u))} minutes left">${segs}</div>`;
+  },
+  tick() {
+    if (VIEW || !JR.loaded || !J().placed || Team.snap) return; const u = this.used(), c = this.cap();
+    if (!CALM.includes(App.state) || Chest.open || Tutor.open) return;
+    const ms = TM().missions[todayKey()];
+    if (u >= c - 2 && !ms) return Mission.show(false);
+    if (u >= c) return this.rest();
+  },
+  rest() {
+    App.state = 'timeup'; Round.game = null; App.attract = null; HUD.show(false); Card.hide(); Music.stop(); const ms = TM().missions[todayKey()];
+    setScreen(`<div class="scr dim jr trest"><div style="align-self:center">${kidiMini('happy', 140)}</div><div class="h2" style="text-align:center">Time to rest!</div><div class="sub" style="text-align:center">You learned a lot today, ${esc(LEARNER)}. See you tomorrow! Tuonane kesho!</div>
+      ${ms ? `<button class="btn go" data-t="mhear">${SPEAKER_SVG} My mission</button>` : ''}<button class="btn ghost" data-t="nudge">${SPEAKER_SVG} For a grown-up</button>${grownBtn()}</div>`);
+    Speech.say(`Time to rest! You learned a lot today. See you tomorrow!${ms ? ' Remember your mission!' : ''}`);
+  },
+};
+setInterval(() => Day.tick(), 2000);
+{ const _sh = showHome; showHome = function () { if (Day.over() && TM().missions[todayKey()]) return Day.rest(); if (Team.snap) Team.endPreview(); _sh(); if (App.state === 'hub') { Team.home(); Mission.ask(); } }; }
+
+const STONES_SVG = '<svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><ellipse cx="18" cy="44" rx="12" ry="9" fill="#9AA3A8"/><ellipse cx="40" cy="46" rx="10" ry="7" fill="#7F888E"/><ellipse cx="30" cy="30" rx="11" ry="8" fill="#B3BBBF"/><ellipse cx="26" cy="27" rx="4" ry="2" fill="#fff" opacity=".5"/></svg>';
+const mIcon = (ic, n) => ic === 'stones' ? STONES_SVG.replace(/width="96" height="96"/, `width="${n}" height="${n}"`) : iconSVG(ic).replace('<svg ', `<svg width="${n}" height="${n}" `);
+const Mission = {
+  pick() { const d = today(), lit = Object.keys(d.skills || {}).filter(id => SKILL[id] && SKILL[id].mode === 'lit').length, num = Object.keys(d.skills || {}).filter(id => SKILL[id] && SKILL[id].mode === 'num').length; const m = num > lit ? 'num' : lit > num ? 'lit' : (J().strand || 'num'); const list = MISSIONS[m]; return { m, i: Object.keys(TM().missions).length % list.length }; },
+  cur() { const ms = TM().missions[todayKey()]; return ms ? MISSIONS[ms.m][ms.i] : null; },
+  show(again) {
+    if (!again) { TM().missions[todayKey()] = { ...this.pick(), at: Date.now() }; Store.save(); }
+    const [en, , ic] = this.cur(); App.state = 'mission'; Round.game = null; App.attract = null; HUD.show(false); Card.hide();
+    setScreen(`<div class="scr dim jr tmission"><div class="h2" style="text-align:center">Your mission!<small style="display:block;font-size:.55em;opacity:.8">Kazi ya nyumbani</small></div>
+      <div class="mpic">${kidiMini('happy', 96)}<span>${mIcon(ic, 96)}</span></div>
+      <div class="mtext">${esc(en)}</div>
+      <div class="mrow"><button class="btn ghost" data-t="mhear" aria-label="Hear it again">${SPEAKER_SVG}</button><button class="btn go" data-t="mgo">I will do it!</button></div>
+      <button class="btn ghost" data-t="nudge">${SPEAKER_SVG} For a grown-up</button></div>`);
+    Sfx.play('whistle'); Speech.say(`Your mission! ${en} You can do it away from the screen.`);
+  },
+  go() { Sfx.play('fanfare'); confetti(40); const el = document.querySelector('.tmission .mpic'); if (el) el.insertAdjacentHTML('beforeend', '<i class="mbadge">★</i>'); Speech.say('Mission badge! Go and do it. Tell me tomorrow!'); setTimeout(() => { if (Day.over()) Day.rest(); else showHome(); }, 2400); },
+  /* a spoken message for a parent, grandparent, older sibling or Mwalimu: no reading needed */
+  nudge() { const c = this.cur(), d = today(), sk = Object.keys(d.skills || {}).map(id => SHORT[id]).filter(Boolean).slice(0, 2).join(' and ') || 'reading and numbers';
+    const en = `Hello! ${LEARNER} learned ${sk} with Somo today.${c ? ' Mission: ' + c[0] : ''} Please ask ${LEARNER} to show you. Thank you!`;
+    const sw = `Habari! ${LEARNER} amejifunza na Somo leo.${c ? ' Kazi ya nyumbani: ' + c[1] : ''} Tafadhali mwombe ${LEARNER} akuonyeshe. Asante!`;
+    Speech.say(en); const tok = Speech.tok; (Speech.chain || Promise.resolve()).then(() => { if (tok === Speech.tok) sayLang(sw, 'sw'); }); },
+  /* the next day: "Did you do your mission?" */
+  ask() {
+    if (VIEW || Team.asked === todayKey()) return; Team.asked = todayKey(); const ks = Object.keys(TM().missions).filter(k => k !== todayKey()); const last = ks[ks.length - 1]; const ms = last && TM().missions[last];
+    if (!ms || ms.done != null) return; const scr = document.querySelector('#screen .scr.jr'), go = scr && scr.querySelector('[data-j="continue"]'); if (!go) return;
+    go.insertAdjacentHTML('beforebegin', `<div class="mask"><span>${mIcon(MISSIONS[ms.m][ms.i][2], 44)}</span><b>Did you do your mission?</b><button data-t="myes" data-d="${last}" aria-label="Yes">👍</button><button data-t="mno" data-d="${last}" aria-label="Not yet">🤔</button></div>`);
+    setTimeout(() => { if (App.state === 'hub') Speech.say(`Did you do your mission? ${MISSIONS[ms.m][ms.i][0]}`, { queue: true }); }, 1800);
+  },
+};
+
+/* ---------------- 6. sing along ---------------- */
+Library.sing = async function () {
+  const it = this.cur; if (!it.tune) return; Speech.stop(); const tok = ++this.tok;
+  for (let i = 0; i < it.lines.length; i++) {
+    if (tok !== this.tok || App.state !== 'story') return; this.line = i; this.hl();
+    const ph = it.tune[i % it.tune.length], beats = ph.reduce((a, x) => a + x[1], 0), words = it.lines[i].split(/\s+/).length;
+    const dur = Math.max(1.8, words * .5), d = Tune.play(ph, dur / beats); Speech.say(it.lines[i], { rate: .9 });
+    const t0 = performance.now(); await (Speech.chain || Promise.resolve()); const left = d * 1000 + 250 - (performance.now() - t0); if (left > 0) await sleep(left);
+  }
+  if (tok === this.tok) { this.line = -1; this.hl(); }
+};
+{ const _r = Library.render; Library.render = function () { _r.call(this); const t = document.querySelector('.story [data-l="tune"]'); if (t) t.lastChild.textContent = ' Sing along';
+    const nav = document.querySelector('.story .snav'); if (nav && this.qi < 0) nav.insertAdjacentHTML('afterbegin', `<button class="btn ghost tturn" data-t="myturn" aria-label="My turn to say it">${TMIC_SVG} My turn</button>`); }; }
+const TMIC_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4" fill="#E8577A"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+
+/* ---------------- 7. words light up on the page; my turn ---------------- */
+const StoryHL = {
+  bind(text) {
+    if (App.state !== 'story') return false; const t = String(text).replace(/\s+/g, ' ').trim(); const norm = s => s.toLowerCase().replace(/[^a-z0-9' ]/g, '').replace(/\s+/g, ' ').trim();
+    const boxes = [...document.querySelectorAll('#stext, .rl')]; const box = boxes.find(b => norm(b.textContent) === norm(t)); if (!box) return false;
+    document.querySelectorAll('.story .w.on, .story .w.said').forEach(w => w.classList.remove('on', 'said'));
+    SubsHL.stopAnim(); SubsHL.text = t; SubsHL.words = SubsHL.split(t); SubsHL.cur = -1; SubsHL.gotBoundary = false; SubsHL.spans = [...box.querySelectorAll('.w')];
+    const sb = document.getElementById('subs'); if (sb) sb.className = ''; return true;
+  },
+};
+{ const _show = Subs.show; Subs.show = function (text) { if (StoryHL.bind(text)) return; return _show.call(this, text); }; }
+{ const _ot = Speech.onTimeline; Speech.onTimeline = function (text, segs) { if (App.state === 'story' && SubsHL.same(text) && SubsHL.spans.length && SubsHL.spans[0].classList.contains('w')) { const st = SubsHL.fromSegments(segs); if (st) SubsHL.anim(() => Sfx.ctx.currentTime, st); return; } return _ot.call(this, text, segs); }; }
+{ const _os = Speech.onSynthStart; Speech.onSynthStart = function (text, rate) { StoryHL.bind(text); return _os && _os.call(this, text, rate); }; }
+const MyTurn = {
+  async run() {
+    const L0 = Library, it = L0.cur; if (!it) return; Speech.stop(); const tok = ++L0.tok;
+    const lines = L0.kind === 's' ? it.pages[L0.page][1].split(/(?<=[.!?])\s+/) : it.lines;
+    for (let i = 0; i < lines.length; i++) {
+      if (tok !== L0.tok || App.state !== 'story') return;
+      if (L0.kind !== 's') { L0.line = i; L0.hl(); }
+      Speech.say(lines[i], { rate: .85 }); await (Speech.chain || Promise.resolve()); if (tok !== L0.tok) return;
+      Speech.say(i === 0 ? 'Now you say it!' : 'Your turn!'); await (Speech.chain || Promise.resolve()); if (tok !== L0.tok) return;
+      /* her turn: the words light up slowly, with no voice, so she can say them along */
+      const box = L0.kind === 's' ? document.getElementById('stext') : document.querySelectorAll('.rl')[i]; const all = box ? [...box.querySelectorAll('.w')] : [];
+      const ws = L0.kind === 's' ? MyTurn.slice(all, lines, i) : all; box && box.classList.add('myturn');
+      for (const w of ws) { if (tok !== L0.tok) return; w.classList.add('on'); await sleep(Math.max(650, 260 + w.textContent.length * 120)); w.classList.remove('on'); w.classList.add('said'); }
+      await sleep(700); box && box.classList.remove('myturn'); all.forEach(w => w.classList.remove('said'));
+    }
+    if (tok === L0.tok) { Sfx.play('good'); confetti(16); Speech.say(pick(R, ['Well read!', 'You said it all!', 'Hongera! Great reading!'])); }
+  },
+  slice(all, lines, i) { let start = 0; for (let k = 0; k < i; k++) start += lines[k].split(/\s+/).filter(Boolean).length; return all.slice(start, start + lines[i].split(/\s+/).filter(Boolean).length); },
+};
+
+/* ---------------- 8. my lessons: look back, and a grown-up preview of any lesson ---------------- */
+const LookBack = {
+  grown: false,
+  show(grown) {
+    this.grown = !!grown; App.state = 'lessons'; Round.game = null; App.attract = null; HUD.show(false); Card.hide(); hideParent();
+    const rows = STAGES.map(st => { const f = FRIENDS[st.friend]; const units = st.skills.filter(id => SKILL[id]).map(id => { const ss = unitSteps(id);
+        const btns = ss.map((s, i) => { const done = stepDone(id, s), open = stepOpen(id, i), ok = this.grown || done || open; return `<button class="lbstep${done ? ' done' : ''}" data-t="lbgo" data-id="${id}" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="${esc(stepLabel(id, i))}">${stepDisc(id, s)}<span>${esc(stepLabel(id, i))}</span>${done ? '<i>✓</i>' : ''}</button>`; }).join('');
+        return `<div class="lbunit"><div class="lbh">${skillIcon(id, 34)}<b>${esc(SHORT[id] || id)}</b></div><div class="lbsteps">${btns}</div></div>`; }).join('');
+      return `<div class="lbstage"><div class="lbsh">${friendFace(f.id, 'happy', 40)}<b>Stage ${st.n}: ${esc(st.sw)}</b><small>${esc(st.en)} · ${esc(f.name)}</small></div>${units}</div>`; }).join('');
+    setScreen(`<div class="scr jr"><div class="toprow"><button class="hb" data-j="home" aria-label="Back">${BACK_SVG}</button><div class="h2" style="flex:1">${this.grown ? 'Preview any lesson' : 'My lessons'}</div></div>
+      <div class="sub">${this.grown ? 'Grown-ups: open any lesson at any level to see it. Nothing is saved; progress comes back as it was.' : 'Play any lesson you have done again.'}</div>${rows}</div>`);
+    Speech.say(this.grown ? 'Preview any lesson.' : 'Your lessons. Tap one to do it again.');
+  },
+  go(id, i) {
+    if (this.grown && !Team.snap) { Team.snap = JSON.stringify(S); App.preview = true; (AD().checked || {})[id] = AD().checked[id] || 'preview'; let vb = document.getElementById('viewbar'); if (!vb) { document.body.insertAdjacentHTML('afterbegin', '<div id="viewbar" class="tprev"></div>'); vb = document.getElementById('viewbar'); } vb.textContent = 'Preview: nothing is saved'; }
+    App.step = null; runStep(id, i);
+  },
+};
+Team.endPreview = function () { const snap = Team.snap; Team.snap = null; App.preview = false; try { const o = JSON.parse(snap); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, o); } catch (e) { } const vb = document.getElementById('viewbar'); if (vb && vb.classList.contains('tprev')) vb.remove(); Store.save(); };
+{ const _sv = Store.save; Store.save = function () { if (Team.snap) return; return _sv.apply(this, arguments); }; }
+{ const _p = Cloud.push; Cloud.push = function () { if (Team.snap) return Promise.resolve(); return _p.apply(this, arguments); }; }
+
+/* ---------------- 9. learning gain: start vs. later, per skill ---------------- */
+{ const _a = Engine.answer; Engine.answer = function (it, chosen, extra) { const r = _a.call(this, it, chosen, extra);
+    if (!Team.snap && it && it.skill) { const g = TM().gain[it.skill] || (TM().gain[it.skill] = { b: [], d: todayKey() }); if (g.b.length < 5) g.b.push(r && r.correct && !(extra && extra.hinted) ? 1 : 0); }
+    return r; }; }
+const dayNum = d => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(d); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : 0; };
+function gainOf(id) {
+  const g = TM().gain[id], s = S.skills[id]; if (!g || g.b.length < 5 || !s || !s.h) return null;
+  const later = s.h.filter(x => dayNum(x[0]) - dayNum(g.d) >= 2).slice(-5); if (later.length < 5) return { pre: Math.round(g.b.reduce((a, b) => a + b, 0) / 5 * 100), post: null };
+  const pre = g.b.reduce((a, b) => a + b, 0) / 5, post = later.filter(x => x[1] && !x[2]).length / 5;
+  return { pre: Math.round(pre * 100), post: Math.round(post * 100), gain: Math.round((post - pre) * 100) };
+}
+function gainSummary() { const rows = Object.keys(TM().gain).map(id => ({ id, ...gainOf(id) })).filter(r => r.pre != null); const done = rows.filter(r => r.post != null); const avg = done.length ? Math.round(done.reduce((a, r) => a + r.gain, 0) / done.length) : null; return { rows, done, avg }; }
+
+/* ---------------- 13. the grown-ups panel: everything for grown-ups in one place ---------------- */
+{ const _sp = showParent; showParent = function () {
+    _sp(); const el = $('#parent'), h = el.querySelector('h3'); if (!h) return; const g = gainSummary(), cap = Math.max(5, Math.min(60, +(KY().capMin) || 15));
+    const grows = g.rows.map(r => `<tr><td>${esc(SHORT[r.id] || r.id)}</td><td>${r.pre}%</td><td>${r.post == null ? '…' : r.post + '%'}</td><td>${r.gain == null ? 'waiting for answers 2+ days later' : (r.gain >= 0 ? '+' : '') + r.gain + ' points' + (r.gain >= 25 ? ' ✓' : '')}</td></tr>`).join('');
+    h.insertAdjacentHTML('beforebegin', `<h3>Grown-ups corner</h3><p class="muted">For parents, carers and teachers. Children do not see these buttons.</p>
+      <p><button class="close" style="float:none" data-t="gstory">Progress story, gaps and plan (AI)</button> <button class="close" style="float:none" data-t="ggb">Guestbook and polls</button> <button class="close" style="float:none" data-t="gprev">Preview any lesson</button> <button class="close" style="float:none" data-t="gacc">Account and name</button></p>
+      <p class="muted"><b>Time limit for the whole app:</b> ${cap} minutes a day (used today: ${Math.round(Day.used())}). <select id="tcap" aria-label="Minutes a day">${[10, 15, 20, 30].map(m => `<option value="${m}" ${m === cap ? 'selected' : ''}>${m} minutes</option>`).join('')}</select> <button class="close" style="float:none" data-t="gplus">5 more minutes today</button></p>
+      <p class="muted"><b>Learning gain</b> (first 5 answers on a skill vs. 5 answers at least 2 days later, right with no help): ${g.avg == null ? 'not enough answers yet' : `average ${g.avg >= 0 ? '+' : ''}${g.avg} percentage points over ${g.done.length} skill${g.done.length === 1 ? '' : 's'}`}.</p>
+      ${grows ? `<table><tr><th>Skill</th><th>Start</th><th>Later</th><th>Gain</th></tr>${grows}</table>` : ''}`);
+    const sel = el.querySelector('#tcap'); if (sel) sel.addEventListener('change', () => { KY().capMin = +sel.value; Store.save(); showParent(); });
+  }; }
+
+/* ---------------- 11. themes: Kenyan first, only three at the start ---------------- */
+const TOP_THEMES = ['migration', 'matatu', 'jamhuri'];
+{ const _ts = Theme.show; Theme.show = function () {
+    if (Team.allThemes) return _ts.call(this);
+    App.state = 'themes'; Round.game = null; App.attract = null; HUD.show(false); Card.hide(); const cur = this.cur().id;
+    const card = t => `<button class="thcard${t.id === cur ? ' on' : ''}" data-k="theme" data-v="${t.id}" aria-pressed="${t.id === cur}" aria-label="${esc(t.name)}"><span class="thsky" style="background:linear-gradient(180deg,${t.sky[0]},${t.sky[2]} 55%,${t.sky[4]})"><i style="background:radial-gradient(circle,${t.sun[0]},${t.sun[1]} 60%,transparent 72%)"></i>${t.costume ? `<span class="thface">${friendFace('kuku', 'happy', 34).replace(/<\/svg>$/, COSTUME[t.costume] + '</svg>')}</span>` : ''}</span><span class="thname">${esc(t.name)}<small>${esc(t.sw)}</small></span>${t.id === cur ? '<span class="thtick">✓</span>' : ''}</button>`;
+    const list = TOP_THEMES.map(id => THEME_BY[id]).filter(Boolean); if (!list.some(t => t.id === cur) && THEME_BY[cur]) list.push(THEME_BY[cur]);
+    setScreen(`<div class="scr jr"><div class="toprow"><button class="hb" data-j="home" aria-label="Back">${BACK_SVG}</button><div class="h2" style="flex:1">Pick a theme</div></div>
+      <div class="thgrid">${list.map(card).join('')}</div><button class="btn ghost" data-t="allthemes">More themes</button>${grownBtn()}</div>`);
+    Speech.say('Pick a theme! Your friends dress up too.');
+  }; }
+{ const _sh = showHome; showHome = function () { Team.allThemes = false; return _sh(); }; }
+
+/* ---------------- taps ---------------- */
+$('#stage').addEventListener('click', e => {
+  const el = e.target.closest('[data-t]'); if (!el) return; const a = el.dataset.t; Sfx.unlock();
+  switch (a) {
+    case 'obegg': Onboard.tapEgg(el); break;
+    case 'obmango': break;
+    case 'more': Sfx.play('click'); Team.showMore(); break;
+    case 'lessons': Sfx.play('click'); LookBack.show(false); break;
+    case 'lbgo': Sfx.play('click'); LookBack.go(el.dataset.id, +el.dataset.i); break;
+    case 'mhear': { const c = Mission.cur(); if (c) Speech.say(c[0]); break; }
+    case 'mgo': Mission.go(); break;
+    case 'nudge': Sfx.play('click'); Mission.nudge(); break;
+    case 'myes': { const ms = TM().missions[el.dataset.d]; if (ms) ms.done = true; TM().badges = (TM().badges || 0) + 1; Store.save(); Sfx.play('fanfare'); confetti(30); Speech.say('Hongera! A mission badge for your basket!'); const m = el.closest('.mask'); if (m) m.remove(); break; }
+    case 'mno': { const ms = TM().missions[el.dataset.d]; if (ms) ms.done = false; Store.save(); Speech.say('That is okay! You can try it today.'); const m = el.closest('.mask'); if (m) m.remove(); break; }
+    case 'myturn': Sfx.play('click'); MyTurn.run(); break;
+    case 'allthemes': Sfx.play('click'); Team.allThemes = true; Theme.show(); break;
+  }
+});
+/* the grown-ups panel sits outside the screen: its buttons are handled here */
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('#parent [data-t]'); if (!el) return; const a = el.dataset.t; Sfx.unlock();
+  if (a === 'gstory') { hideParent(); Parent.unlocked = true; Parent.open(); }
+  else if (a === 'ggb') { hideParent(); Guest.open(); }
+  else if (a === 'gprev') { hideParent(); LookBack.show(true); }
+  else if (a === 'gacc') { hideParent(); Accounts.open(null, 'student'); }
+  else if (a === 'gplus') { const k = todayKey(); TM().extra[k] = (TM().extra[k] || 0) + 5; Store.save(); hideParent(); showHome(); }
+});
+{ const _fs = fabSync; fabSync = function () { const b = $('#kidiFab'); if (b && ['onboard', 'mission', 'timeup', 'lessons', 'more'].includes(App.state)) { b.hidden = true; return; } _fs(); }; }
+
+/* ---------------- styles ---------------- */
+{
+  const u = n => `calc(var(--u)*${n})`;
+  const el = document.createElement('style'); el.textContent = `
+.ob{justify-content:center;align-items:center;background:radial-gradient(circle at 50% 40%,#F6C640,#E07B2E 60%,#9C3F1C)}
+.obstage{position:relative;width:${u(320)};height:${u(420)}}
+.obegg{position:absolute;left:50%;top:44%;width:${u(170)};height:${u(220)};transform:translate(-50%,-50%);background:none;border:0}.obegg.wob{animation:cshake .35s linear}
+.obhand{position:absolute;width:${u(70)};height:${u(82)};pointer-events:none;filter:drop-shadow(0 ${u(4)} ${u(4)} rgba(0,0,0,.3))}
+.obhand.tap{left:58%;top:52%;animation:obtap 1.6s ease-in-out infinite}
+@keyframes obtap{0%,100%{transform:translate(${u(30)},${u(40)})}45%{transform:translate(0,0)}55%{transform:translate(0,0) scale(.88)}}
+.obbasket{position:absolute;left:50%;bottom:${u(20)};width:${u(190)};height:${u(130)};transform:translateX(-50%)}
+.obmango{position:absolute;left:50%;top:${u(40)};width:${u(110)};height:${u(110)};margin-left:${u(-55)};background:none;border:0;touch-action:none;transition:transform .05s}.obmango.held,.obmango.picked{filter:drop-shadow(0 0 ${u(12)} #FFF6C8)}
+.obmango.in{top:auto;bottom:${u(70)};transform:scale(.8)}
+.obhand.drag{left:50%;top:${u(90)};animation:obdrag 2.4s ease-in-out infinite}
+@keyframes obdrag{0%{transform:translate(0,0);opacity:0}10%{opacity:1}20%{transform:translate(0,0) scale(.9)}75%{transform:translate(0,${u(210)}) scale(.9)}90%{transform:translate(0,${u(210)});opacity:1}100%{opacity:0}}
+body.tob #subs,body.tob #kidiFab{display:none!important}
+.obdots{display:flex;gap:${u(10)};justify-content:center;margin-top:${u(10)}}.obdots i{width:${u(14)};height:${u(14)};border-radius:50%;background:rgba(255,255,255,.35)}.obdots i.on{background:#fff}
+.kfeat.tslim{grid-template-columns:repeat(2,1fr)}.tmore{background:#FFF8EC!important}
+.tmorelist{grid-template-columns:repeat(2,1fr)}.tmorelist .guidesw{grid-column:1/-1}
+.tnew{animation:tglow 1.2s ease-in-out 4;outline:${u(3)} solid var(--sun);outline-offset:${u(2)}}@keyframes tglow{50%{transform:scale(1.05)}}
+.lvl.nolink{pointer-events:none}
+.dplan{display:grid;grid-template-columns:3fr 5fr 5fr 2fr;gap:${u(4)};margin-top:${u(-2)}}
+.dseg{position:relative;height:${u(26)};border-radius:${u(8)};background:rgba(255,248,236,.25);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.dseg i{position:absolute;left:0;top:0;bottom:0;background:var(--sun)}.dseg b{position:relative;font-size:${u(11)};font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}.dseg.now{outline:${u(2)} solid #fff}
+.tegg{width:${u(170)};transform:scale(var(--es,1))}.tegg.shake{animation:cshake .35s linear}.tegg .eggsvg{width:100%;height:auto}
+.tegg.split{position:relative;height:${u(210)}}.tegg.split .etop,.tegg.split .ebot{position:absolute;inset:0}
+.tegg.split .etop{clip-path:inset(0 0 52% 0);animation:etop .7s ease-out forwards}.tegg.split .ebot{clip-path:inset(48% 0 0 0)}
+@keyframes etop{to{transform:translate(${u(-60)},${u(-90)}) rotate(-40deg);opacity:0}}
+.efact{background:var(--paper);color:var(--ink);border-radius:${u(14)};padding:${u(8)} ${u(10)};font-weight:700;font-size:${u(15)};line-height:1.3;max-width:${u(320)}}.efact b{background:var(--sky);color:#fff;border-radius:${u(8)};padding:0 ${u(6)};margin-right:${u(4)};font-size:${u(12)}}
+.tmission{justify-content:center;gap:${u(12)}}.mpic{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:${u(10)}}.mpic>span{background:var(--paper);border-radius:${u(20)};padding:${u(6)}}
+.mtext{background:var(--paper);color:var(--ink);border-radius:${u(16)};padding:${u(10)} ${u(12)};font-weight:800;font-size:${u(18)};line-height:1.3;text-align:center}
+.mrow{display:flex;gap:${u(8)}}.mrow .btn.go{flex:1}
+.mbadge{position:absolute;right:${u(20)};top:${u(-10)};width:${u(60)};height:${u(60)};border-radius:50%;background:radial-gradient(circle,#FFF6C8,#F6C640);color:#B5462A;font-style:normal;font-size:${u(36)};display:grid;place-items:center;animation:pop .6s ease-out}
+.mask{display:flex;align-items:center;gap:${u(8)};background:rgba(255,248,236,.95);color:var(--ink);border-radius:${u(16)};padding:${u(6)} ${u(10)};font-weight:800}.mask b{flex:1;font-size:${u(15)}}.mask button{font-size:${u(30)};background:none;border:0}
+.story .w.on{background:#F2B829;color:#2B1E17;border-radius:${u(6)}}.story .w.said{opacity:.8}.story .myturn{outline:${u(3)} dashed #E8577A;border-radius:${u(10)}}
+.lbstage{background:rgba(255,255,255,.08);border-radius:${u(16)};padding:${u(8)};display:flex;flex-direction:column;gap:${u(6)}}.lbsh{display:flex;align-items:center;gap:${u(8)};font-size:${u(17)}}.lbsh small{opacity:.75;font-size:${u(12)};display:block}
+.lbunit{background:rgba(255,248,236,.94);color:var(--ink);border-radius:${u(14)};padding:${u(6)}}.lbh{display:flex;align-items:center;gap:${u(6)};font-size:${u(15)}}
+.lbsteps{display:flex;flex-wrap:wrap;gap:${u(4)};margin-top:${u(4)}}.lbstep{position:relative;display:flex;align-items:center;gap:${u(4)};background:#fff;border-radius:${u(10)};padding:${u(3)} ${u(6)};font-size:${u(12)};font-weight:700;min-height:${u(44)}}
+.lbstep svg{width:${u(26)};height:${u(26)}}.lbstep.done{background:#E6F4E1}.lbstep i{font-style:normal;color:#2F7D4F;font-weight:800}.lbstep[disabled]{opacity:.4}
+#viewbar.tprev{background:#7A4FD0}
+@media (prefers-reduced-motion:reduce){.obhand.tap,.obhand.drag,.tnew,.tegg.split .etop{animation:none}}`;
+  document.head.appendChild(el);
+}
+window.__team = { TM, Team, Onboard, Day, Mission, LookBack, StoryHL, MyTurn, Shards, gainOf, gainSummary, EGG_T, VOICE_ID };
 
 boot();
 

@@ -323,3 +323,18 @@
   - **My plan** on the home screen, in plain words, with what changed and why.
   - `tools/simulate.mjs` now models "show me first"; all checks pass (strongest model: 9% of items re-teaching known skills, down from 12%; 17 skills skipped by the check). SIMULATION.md updated.
   - Tested in a headless browser: a child who knows Counting skips it after 4 of 4; a child who misses twice gets the lesson after 2 questions; a struggling child's Big numbers unit gains "Practise with Kuku" and another game; the home screen picks numbers and shows My plan; the tutor step runs and marks itself done; the games library and a plug-in game still work. No page or console errors.
+
+## Team Kenya feedback (Olivia's list)
+- **Date:** Dec 3, 2026
+- **Goal:** Add everything from the team chat (Nov 11 to Dec 3) without deleting features, and report what contradicts earlier decisions.
+- **Prompt:** "add this don't delete anything if it contradicts (eggs etc) (tell what contradicts)", followed by the team chat.
+- **What Claude Did:**
+  - First launch: no placement quiz; a picture-only start (tap the egg, drag the mango), the welcome video (now about learning on your own, 15 minutes a day), then the first step. Inspire is now **Internalize** everywhere.
+  - One path first: stories, games, closet and themes open after 2, 5, 7 and 9 steps; other buttons go under **More**. The Turi's trail button is off the home screen (the page is kept).
+  - **Surprise eggs** are back as the one reward system (steps, skills, level-ups, the daily gift): 4 Kenyan eggs, 3 taps to crack, a sticker or outfit, coins and an egg fact. The sticker book is "My egg basket".
+  - **15-minute day** for the whole app: off-screen mission at 13 minutes (English then Kiswahili), rest at 15, never mid-lesson; next-day "Did you do your mission?" with badges; grown-ups set 10/15/20/30 or 5 more minutes.
+  - **Grown-ups corner:** AI progress story, guestbook and poll, see all lessons (preview, nothing saved), time limit, learning gain per skill. Children get **My lessons** to look back.
+  - Stories light up the words on the page (no subtitle box); **My turn** (echo reading); **Sing along**; a different voice for each friend; the giraffe is **Kazi**; 3 Kenyan themes first; game clock at 75% (more time).
+  - Stricter mastery (3 days) and a 5-question "show me first" check (4 of 5 skips the lesson only). `tools/simulate.mjs` and SIMULATION.md updated.
+  - Audio in 64 small pieces (`tools/split-audio.py`), loaded only when needed; the service worker caches them.
+  - Tested in a headless browser: first launch, eggs, unlocks, the 15-minute day, stories, preview, grown-ups corner, audio pieces, adaptive checks and the games library; no console errors.
