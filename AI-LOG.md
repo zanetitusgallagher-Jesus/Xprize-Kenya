@@ -338,3 +338,15 @@
   - Stricter mastery (3 days) and a 5-question "show me first" check (4 of 5 skips the lesson only). `tools/simulate.mjs` and SIMULATION.md updated.
   - Audio in 64 small pieces (`tools/split-audio.py`), loaded only when needed; the service worker caches them.
   - Tested in a headless browser: first launch, eggs, unlocks, the 15-minute day, stories, preview, grown-ups corner, audio pieces, adaptive checks and the games library; no console errors.
+
+## Family view (parent charts)
+- **Date:** Dec 3, 2026
+- **Goal:** A parent view that shows each child's progress and learning gaps in graphs, and looks good.
+- **Prompt:** "make a parent view that shows their student/s progress and learning gaps in graphs etc and other stuff (make it visually appealling)"
+- **What Claude Did:**
+  - New page `somo2/parent/`: a sunset hero with a progress ring, six week tiles, the path map by stage (Mbegu to Matunda), learning gaps with things to try at home (English and Kiswahili), mistakes that come back, a strengths web, minutes and answers for 14 days (15-minute goal line), growth over time, every skill (numbers and reading), learning gain, the progress story and certificates. Works on phones, in dark mode, offline (added to `sw.js`).
+  - Several children: every child saved on the phone shows as a tab. Another phone adds a child with the private family link ("Copy family link"); it is read-only.
+  - `somo-progress` (version 7): the `family` action now also returns learning fields from the saved state (no account details, keys or chats).
+  - The app now keeps minutes per day in its history, and the Grown-ups corner has a "Family view" button.
+  - Note: on Nov 12 the team removed the parent view. This brings a family view back as its own page; the child's screens are unchanged.
+  - Tested in a headless browser with two sample children on a desktop and a phone (Pixel 7): no page errors, no sideways scrolling.

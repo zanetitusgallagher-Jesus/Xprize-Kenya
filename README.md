@@ -16,6 +16,7 @@ Its learning model is **Internalize → Interpret → Impart**: children take in
 | `somo2/index.html` | **Somo main page: the child's app (the learning path).** It looks like the original Somo, plus a row of feature buttons. Four stage tutors with Swahili names, numbers and reading paths, 20 games, lessons, treasure chests, certificates, rhymes, stories, tracing, grown-up mode and AI tutor chat. Also: "My teacher" (class chat and one-on-one chat with voice notes, challenges, leaderboard), welcome video, the student account, safari or village music, subtitles, a safari roadmap background, and at-home activities. | Zane's Somo, extended with the team's ideas |
 | `somo2/sw.js`, `somo2/manifest.webmanifest`, `somo2/icon-*.png` | **Offline install.** The service worker caches somo2/, letters/, trail/ and setup/ (network first) and the voice pack (in its own cache). Change `VERSION` in `sw.js` to make every phone refresh everything. | Added Nov 12, 2026 |
 | `somo2/audio/` | Recorded Kenyan-English voice clips (`en.json` Opus for most browsers, `en-mp3.json` for iPhone/iPad). Since Dec 3, 2026 the app loads them in 64 small pieces (`ogg/00–63.json`, `mp3/00–63.json`, list in `index.json`), only the piece a line needs, and falls back to the full pack. Remake the pieces with `python3 tools/split-audio.py` after changing a pack. | Generated |
+| `somo2/parent/index.html` | **Family view** (Dec 3, 2026): each child's progress and learning gaps in pictures: a progress ring, week numbers, the path map by stage, gaps with things to try at home (English and Kiswahili), mistakes that come back, strengths by area, minutes and answers for 14 days, growth over time, every skill, learning gain, the progress story and certificates. It shows every child saved on this phone; another phone adds a child with the child's private **family link** ("Copy family link", read-only, from the `family` action of `somo-progress`). Opened from the Grown-ups corner. | Added Dec 3, 2026 |
 | `somo2/trail/index.html` | **Turi's trail** (the team's Somo page): Turi the lion, the treasure trail, a certificate after every lesson, guestbook, polls and a grown-ups' tracker (no eggs since Nov 12, 2026). The button was taken off the home screen on Dec 3, 2026 (it gave a 404 for some); the page itself is kept. | Team (partner file) |
 | `somo2/letters/index.html` | **Jambo Letters.** Letter tracing, capital and small letters, phonics, books, rhymes, a quiz and games for 5-year-olds. | Team (partner file), plus links at the top |
 | `somo2/setup/index.html` | **AI key setup** for grown-ups (see below). | Added Nov 6, 2026 |
@@ -94,7 +95,7 @@ The pages try these routes **in this order**:
 - **Feature buttons on the home screen** (added Nov 7, 2026):
   - **Welcome video:** plays by itself on first launch. It explains why to use Somo and how. A grown-up can turn off the autoplay.
   - **My teacher** (Nov 12, 2026): see "Teachers and the admin" below.
-  - **Accounts:** the student (first name, age, boy or girl, favourite animal friend), with set-up instructions. There is no parent account any more: teachers and the admin see progress.
+  - **Accounts:** the student (first name, age, boy or girl, favourite animal friend), with set-up instructions. There is no parent log-in: grown-ups use the **family view** (below).
   - **Certificates:** a certificate with the score after every lesson (print it or save it as a picture).
   - **Music:** switch between the village beat and the team's safari groove (kalimba, hand drum, drone).
   - **Subtitles:** every spoken line is also written on the screen (on by default).
@@ -113,7 +114,7 @@ The pages try these routes **in this order**:
 
 ## Teachers and the admin (Somo 3 and Somo 4, all in Supabase)
 
-Three kinds of people use Somo: **children** (the app, `somo2/`), **teachers** (`somo4/`) and **the admin** (`somo3/`). There is no parent view.
+Three kinds of people use Somo: **children** (the app, `somo2/`), **teachers** (`somo4/`) and **the admin** (`somo3/`). Families see their own children in the **family view** (`somo2/parent/`, added Dec 3, 2026).
 
 - **The admin is the only one who puts a student with a teacher.** In `somo3/` → All students, pick a teacher for each child, or tap "Assign by age": every student without a teacher goes to a teacher whose age range fits (people first, then AI teachers), the one with the fewest students. The admin also sees each student's info (first name, age, boy or girl, animal friend, when they joined), their progress, **exactly what the child sees** (the Somo app with the child's saved progress, read-only) and **exactly what any teacher sees** ("See what they see" opens `somo4/` as that teacher).
 - **Teachers:** the admin adds a teacher with a name, an age range and a **PIN** (4 to 6 numbers). The teacher opens `somo4/`, picks their name and types the PIN. Five wrong PINs lock it for 15 minutes. A teacher sees only their own students: progress, gaps, repeated mistakes, "See what they see", the progress report (AI story in English and Kiswahili, gap chart, plan), a new restore code for a new phone, and delete account.

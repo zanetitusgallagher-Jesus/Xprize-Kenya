@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Somo family view</title>
+<link rel="icon" type="image/svg+xml" href="../art/somo-icon.svg">
+<meta name="description" content="Somo family view: your child's progress, learning gaps, time and growth in pictures, with things to try at home in English and Kiswahili.">
+<meta name="theme-color" content="#2F7D4F">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6EBD7; --paper: #FFFBF3; --ink: #2B1E17; --muted: #75604E; --line: #EADBC4; --soft: #F3E6D0;
+    --leaf: #2F7D4F; --leaf2: #1E5631; --mango: #F07A2A; --sun: #F2B829; --sky: #236FA6; --rose: #C42E6F; --soil: #B5462A;
+    --s0: #D9CBB5; --s1: #F2B829; --s2: #F07A2A; --s3: #236FA6; --s4: #2F7D4F; --shadow: 0 6px 18px rgba(80, 45, 15, .10), 0 2px 0 rgba(80, 45, 15, .08);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1E140E; --paper: #2E1F16; --ink: #FFF1DD; --muted: #CDB89E; --line: #4A3426; --soft: #3A281C; --s0: #5A4434; --shadow: 0 6px 18px rgba(0,0,0,.35); } }
+  :root[data-theme="dark"] { --bg: #1E140E; --paper: #2E1F16; --ink: #FFF1DD; --muted: #CDB89E; --line: #4A3426; --soft: #3A281C; --s0: #5A4434; --shadow: 0 6px 18px rgba(0,0,0,.35); }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.45 "Baloo 2", system-ui, sans-serif; overflow-x: hidden; }
+  a { color: var(--sky); }
+  button, .btn { font: inherit; font-weight: 800; border: 0; border-radius: 14px; padding: 8px 16px; min-height: 44px; cursor: pointer; background: var(--leaf); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button.ghost, .btn.ghost { background: transparent; color: inherit; border: 2px solid currentColor; }
+  button.small { min-height: 36px; padding: 4px 12px; font-size: .92rem; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+  input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: #2B1E17; width: 100%; }
+
+  /* header */
+  .top { background: linear-gradient(180deg, #2F7D4F, #1E5631); color: #FFF8EC; }
+  .bar { max-width: 1120px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.35rem; line-height: 1; }
+  .brand img { height: 38px; width: auto; display: block; }
+  .brand small { display: block; font-size: .8rem; font-weight: 600; opacity: .9; }
+  .bar .sp { flex: 1; } .bar a { color: #FFF8EC; font-weight: 700; }
+  .kids { max-width: 1120px; margin: 0 auto; padding: 0 16px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .kid { background: rgba(255,248,236,.14); color: #FFF8EC; border-radius: 999px; padding: 4px 14px 4px 4px; }
+  .kid[aria-pressed="true"] { background: var(--sun); color: #2B1E17; }
+  .kid .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; flex: none; }
+  .kid.add { padding: 4px 14px; border: 2px dashed rgba(255,248,236,.6); background: transparent; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .card { background: var(--paper); border-radius: 22px; padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+  .card h2 { margin: 0 0 2px; font-size: 1.3rem; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
+  .card h2 .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .card .lede { margin: 0 0 12px; color: var(--muted); }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .c12 { grid-column: span 12; } .c8 { grid-column: span 8; } .c7 { grid-column: span 7; } .c6 { grid-column: span 6; } .c5 { grid-column: span 5; } .c4 { grid-column: span 4; }
+  @media (max-width: 900px) { .c8, .c7, .c6, .c5, .c4 { grid-column: span 12; } }
+  .muted { color: var(--muted); } .small { font-size: .9rem; }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; border-radius: 26px; color: #FFF8EC; box-shadow: var(--shadow);
+    background: linear-gradient(160deg, #F2B829 0%, #F07A2A 38%, #C8503A 70%, #7A2E4A 100%); }
+  .hero .land { position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none; }
+  .hero .in { position: relative; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
+  @media (max-width: 640px) { .hero .in { grid-template-columns: 1fr; justify-items: start; } }
+  .hero h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.05; text-shadow: 0 2px 0 rgba(90,30,10,.35); }
+  .hero p { margin: 6px 0 0; font-size: 1.05rem; max-width: 52ch; }
+  .ring { width: 150px; height: 150px; flex: none; }
+  .ring text { font-family: "Baloo 2", system-ui, sans-serif; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--paper); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .tile .ti { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+  .tile b { display: block; font-size: 1.6rem; line-height: 1; }
+  .tile span { color: var(--muted); font-size: .88rem; line-height: 1.2; display: block; }
+
+  /* stage map */
+  .stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 760px) { .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stage { background: var(--soft); border-radius: 18px; padding: 12px; min-width: 0; position: relative; }
+  .stage.here { outline: 3px solid var(--sun); }
+  .stage header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .stage header svg { width: 40px; height: 40px; flex: none; }
+  .stage h3 { margin: 0; font-size: 1.05rem; line-height: 1.1; } .stage h3 small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: .82rem; font-weight: 700; border-radius: 999px; padding: 2px 10px 2px 6px; background: var(--paper); display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+  .here-tag { position: absolute; top: -10px; right: 10px; background: var(--sun); color: #2B1E17; font-size: .75rem; font-weight: 800; border-radius: 999px; padding: 0 10px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: .85rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; } .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+  /* charts */
+  svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+  svg.chart text { font-family: "Baloo 2", system-ui, sans-serif; fill: var(--muted); }
+  svg.chart .lbl { fill: var(--ink); font-weight: 700; }
+  .seg { display: inline-flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+  .seg button { background: transparent; color: var(--ink); min-height: 34px; padding: 2px 12px; border-radius: 10px; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .bar-fill { transition: width .6s ease; }
+  @media (prefers-reduced-motion: reduce) { .bar-fill { transition: none; } }
+
+  /* gaps */
+  .gaps { display: grid; gap: 10px; }
+  .gapc { border-radius: 16px; padding: 12px 14px; background: var(--soft); border-left: 6px solid var(--rose); }
+  .gapc h3 { margin: 0; font-size: 1.05rem; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .gapc p { margin: 4px 0 0; }
+  .gapc .sw { color: var(--muted); font-style: italic; }
+  .gapc .try { margin-top: 6px; background: var(--paper); border-radius: 12px; padding: 8px 10px; }
+  .gapc .try b { color: var(--leaf); }
+  .ok-note { background: var(--soft); border-radius: 16px; padding: 12px 14px; border-left: 6px solid var(--leaf); }
+  .pill { display: inline-block; border-radius: 999px; padding: 0 9px; font-size: .78rem; font-weight: 800; color: #fff; }
+
+  /* story + certs */
+  .story { font-size: 1.08rem; line-height: 1.55; } .story .sw { color: var(--muted); font-style: italic; margin-top: 8px; }
+  .story-src { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+  .certs { display: grid; gap: 8px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
+  .cert { display: flex; gap: 10px; align-items: center; background: var(--soft); border-radius: 14px; padding: 8px 12px; }
+  .cert .medal { width: 36px; height: 36px; flex: none; }
+  .cert b { display: block; line-height: 1.15; } .cert span { font-size: .85rem; color: var(--muted); }
+
+  .empty { text-align: center; padding: 30px 16px; }
+  .empty svg { width: 120px; height: 120px; }
+  .addbox { display: grid; gap: 8px; max-width: 520px; }
+  .msg { font-weight: 800; min-height: 1.4em; } .msg.bad { color: var(--rose); }
+  .share { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .foot { text-align: center; color: var(--muted); font-size: .85rem; padding: 4px 16px 28px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  dialog { border: 0; border-radius: 22px; padding: 20px; max-width: min(560px, calc(100vw - 32px)); background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(30,20,14,.55); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar">
+    <h1 class="brand"><img src="../art/somo-logo-reverse.svg" alt="Somo" width="100" height="38"><span>family view<small>How your child is learning</small></span></h1>
+    <span class="sp"></span>
+    <a href="../">Open the Somo app</a>
+  </div>
+  <nav class="kids" id="kids" aria-label="Children"></nav>
+</div>
+<main id="app" aria-live="polite"></main>
+<p class="foot">Somo never says "wrong". These pictures are for grown-ups: please share the good news with your child, not the numbers.<br>Somo haisemi "umekosea". Picha hizi ni za watu wazima: mwambie mtoto habari njema, si namba.</p>
+
+<dialog id="addDlg" aria-labelledby="addT">
+  <h2 id="addT" style="margin-top:0">Add a child from another phone</h2>
+  <p class="muted">On the child's phone: hold the people icon to open the Grown-ups corner, tap <b>Family view</b>, then <b>Copy family link</b>. Open that link here, or paste it below.</p>
+  <div class="addbox">
+    <label for="addIn"><b>Family link or code</b></label>
+    <input id="addIn" autocomplete="off" spellcheck="false" placeholder="https://…/somo2/parent/#f=…">
+    <p class="msg" id="addMsg"></p>
+    <div class="share"><button id="addGo">Add</button><button class="ghost" id="addNo">Cancel</button></div>
+  </div>
+</dialog>
+
+<script src="../games/graph-data.js"></script>
+<script src="../games/mastery.js"></script>
+<script>
+(function () {
+  'use strict';
+  var PROG_URL = 'https://obyudvdunzuyyskxujrt.supabase.co/functions/v1/somo-progress';
+  var LINKS_KEY = 'somo-family-links';
+  var G = (typeof SKILL_GRAPH !== 'undefined') ? SKILL_GRAPH : {};
+  var GT = (typeof GRAPH_TAGS !== 'undefined') ? GRAPH_TAGS : {};
+  var mState = (typeof masteryState === 'function') ? masteryState : function (h) { return h && h.length ? 2 : 0; };
+  var STATE = ['Not started', 'Just starting', 'Practising', 'Can do alone', 'Mastered'];
+  var STATE_SW = ['Bado', 'Anaanza', 'Anafanya mazoezi', 'Anaweza peke yake', 'Ameweza kabisa'];
+  var SCOL = ['var(--s0)', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
+  var STAGES = [
+    { n: 1, sw: 'Mbegu', en: 'Seed', friend: 'Kuku the hen' }, { n: 2, sw: 'Chipukizi', en: 'Sprout', friend: 'Kobe the tortoise' },
+    { n: 3, sw: 'Mti', en: 'Tree', friend: 'Kazi the giraffe' }, { n: 4, sw: 'Matunda', en: 'Fruit', friend: 'Tembo the elephant' }];
+  var NUM_STRANDS = { 'Number sense': 1, 'Adding and taking away': 1, 'Patterns': 1, 'Measurement': 1, 'Shapes': 1 };
+  var AVC = { kuku: '#C8503A', kobe: '#2F7D4F', twiga: '#D98A1E', tembo: '#236FA6', turi: '#B5462A' };
+  /* things to try at home (the same ideas as the app's caregiver notes) */
+  var ACT = {
+    cnt: ['Put 8 beans on the table and count them together, touching each one once.', 'Wekeni maharagwe 8 mezani na myahesabu pamoja, mkigusa kila moja mara moja.'],
+    rec: ['Say a number like 47 and ask your child to show it with bottle caps in groups of ten.', 'Taja namba kama 47 na mwombe mtoto aonyeshe kwa vifuniko vya chupa katika makundi ya kumi.'],
+    facts: ['Hold up 8 fingers and ask what 2 more make, then 5 more.', 'Onyesha vidole 8 na uulize vidole 2 zaidi vinafanya ngapi, kisha 5 zaidi.'],
+    bond: ['Put 10 bottle caps under a cup, take some out, and ask how many are still hidden.', 'Weka vifuniko 10 chini ya kikombe, toa baadhi, na uulize vingapi bado vimefichwa.'],
+    pat: ['Clap and count in 2s, then 5s, then 10s. Stop and ask: what comes next?', 'Pigeni makofi mkihesabu kwa 2, kisha 5, kisha 10. Simama uulize: inayofuata ni ipi?'],
+    pv: ['Tie sticks into bundles of ten and ask how many sticks there are.', 'Fungeni vijiti makundi ya kumi na uulize kuna vijiti vingapi.'],
+    mul: ['Put mangoes or beans into cups, the same number in each, and count them all.', 'Wekeni maembe au maharagwe kwenye vikombe kwa idadi sawa na myahesabu yote.'],
+    add: ['Add two piles of bottle caps and swap ten loose caps for one bundle of ten.', 'Jumlisheni mafungu mawili ya vifuniko na mbadilishe vifuniko kumi kuwa fungu moja la kumi.'],
+    sub: ['Make 5 bundles of ten sticks and 2 loose ones, then take away 7, so a bundle must be opened.', 'Tengenezeni mafungu 5 ya vijiti kumi na vijiti 2, kisha toeni 7 ili fungu moja lifunguliwe.'],
+    wp: ['Tell a tiny story with beans: 5 birds, 2 fly away. Act it out, then ask how many are left.', 'Simulieni hadithi fupi kwa maharagwe: ndege 5, 2 wanaruka. Igizeni, kisha uulize wangapi wamebaki.'],
+    snd: ['Say the first sound of things in the house: b for bucket, d for door.', 'Taja sauti ya kwanza ya vitu vya nyumbani: b kwa bucket, d kwa door.'],
+    abc: ['Write a few capital and small letters on paper scraps and match the partners together.', 'Andikeni herufi kubwa na ndogo kwenye vipande vya karatasi na mlinganishe jozi.'],
+    rhy: ['Play a rhyme game: cat, hat, ... what else rhymes?', 'Chezeni mchezo wa vina: cat, hat, ... nini kingine kina kina sawa?'],
+    cvc: ['Say a short word in sounds, like c-u-p, and let your child find the thing.', 'Tamka neno fupi kwa sauti, kama c-u-p, na umwache mtoto atafute kitu hicho.'],
+    sight: ['Write two look-alike words, like said and sad, and read them together slowly.', 'Andikeni maneno mawili yanayofanana, kama said na sad, na myasome pamoja polepole.'],
+    pic: ['Write a short word like cup or hat and let your child find the thing in the house.', 'Andika neno fupi kama cup au hat na umwache mtoto atafute kitu hicho nyumbani.'],
+    sent: ['Put a cup on, in or by a box and read a short sentence about it together.', 'Wekeni kikombe juu, ndani au kando ya sanduku na msome sentensi fupi kuhusu hilo.']
+  };
+  var STUCK = {
+    smallerFromLarger: 'taking away when a ten must be changed into ones', forgotCarry: 'carrying the new ten when adding', reversal: 'putting the tens before the ones', offByTen: 'counting the tens carefully',
+    wrongOp: 'choosing between adding and taking away', addedDigits: 'seeing that a bundle is ten, not one', addedInstead: 'counting every item in equal groups', groupOff: 'counting the number of groups',
+    bothTo10: 'counting up to 100 by tens', letterReversal: 'telling b from d and p from q', similarSound: 'hearing sounds that are close, like m and n', vowel: 'hearing the middle sound in short words',
+    onset: 'hearing the first sound in a word', firstLetter: 'reading the whole word, not guessing from the first letter', smallWord: 'small words like on, in and by', miscount: 'counting each thing only once',
+    countedStart: 'counting on from the first number', overshoot: 'stopping at the right number', offByOne: 'checking the last step when counting'
+  };
+
+  /* ---------------- helpers ---------------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(s) { return document.querySelector(s); }
+  function keyOf(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function lastDays(n) { var a = [], now = new Date(); for (var i = n - 1; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); a.push({ key: keyOf(d), date: d }); } return a; }
+  function dayName(d) { return d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2); }
+  function ago(t) { if (!t) return 'not yet'; var d = (Date.now() - t) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : Math.floor(d) + ' days ago'; }
+  function skillName(id) { return (G[id] && G[id].en) || id; }
+  function shortName(id) { return skillName(id).replace(/\s*\(.*\)$/, ''); }
+  function isNum(id) { return !!(G[id] && NUM_STRANDS[G[id].strand]); }
+  function they(s) { return s; }
+  function readJSON(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function links() { var l = readJSON(LINKS_KEY); return Array.isArray(l) ? l.filter(function (x) { return x && typeof x.token === 'string'; }) : []; }
+  function saveLinks(l) { try { localStorage.setItem(LINKS_KEY, JSON.stringify(l)); } catch (e) { } }
+
+  /* the same learning fields the server sends (parentBits), taken from a full saved state on this phone */
+  function bitsOf(S) {
+    var o = function (x) { return x && typeof x === 'object' ? x : {}; }, k = o(S.kenyai), j = o(S.journey), t = o(S.team), r = o(S.rewards);
+    return { skills: o(S.skills), hist: o(k.hist), certs: Array.isArray(k.certs) ? k.certs : [], narr: k.narr && k.narr.en ? k.narr : null, tags: o(S.tags), coins: +S.coins || 0,
+      stars: o(j.stars), steps: Object.keys(o(j.done)).length, eggs: +r.eggs || 0, stickers: Object.keys(o(r.stickers)).length, badges: +t.badges || 0, gain: o(t.gain), capMin: +k.capMin || 0 };
+  }
+  /* children saved on this phone */
+  function deviceKids() {
+    var d = readJSON('kenyai-kids'), list = d && Array.isArray(d.list) && d.list.length ? d.list : [{ id: 'c1' }], out = [];
+    list.forEach(function (row) {
+      var S = readJSON(row.id === 'c1' ? 'kenyai-state' : 'kenyai-state-' + row.id); if (!S || typeof S !== 'object') return;
+      var acc = (S.kenyai && S.kenyai.account && S.kenyai.account.student) || {}, cl = (S.kenyai && S.kenyai.cloud) || {};
+      out.push({ uid: 'd:' + row.id, src: 'phone', name: acc.name || row.name || 'Your child', av: acc.av || row.av || 'kuku', age: acc.age || row.age || '', bits: bitsOf(S), token: cl.family_token || '', saved: S.savedAt || 0 });
+    });
+    return out;
+  }
+  function fetchFamily(token) {
+    return fetch(PROG_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'family', token: token }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); return d; }); });
+  }
+  /* an older app version saved only daily summaries: turn them into the same shape */
+  function bitsFromSnaps(days) {
+    var hist = {}, skills = {}, last = null;
+    (days || []).forEach(function (row) { var p = String(row.day).split('-'), k = (+p[0]) + '-' + (+p[1]) + '-' + (+p[2]), d = row.data || {}; hist[k] = { n: d.answers || 0, c: d.right || 0, t: 0, s: {} }; last = d; });
+    if (last && last.skills) Object.keys(last.skills).forEach(function (id) { var s = last.skills[id]; skills[id] = { n: s.n || 0, recent: [], h: [], m: s.m, st: s.s }; });
+    return { skills: skills, hist: hist, certs: [], narr: null, tags: {}, coins: last ? last.coins || 0 : 0, stars: {}, steps: 0, eggs: 0, stickers: 0, badges: 0, gain: {}, capMin: 0 };
+  }
+
+  /* ---------------- the model: everything the page shows, worked out once ---------------- */
+  function model(kid) {
+    var b = kid.bits, ids = Object.keys(G).length ? Object.keys(G) : Object.keys(b.skills), rows = [];
+    ids.forEach(function (id) {
+      var s = b.skills[id] || {}, rec = Array.isArray(s.recent) ? s.recent : [], n = +s.n || 0;
+      var pct = rec.length ? Math.round(rec.reduce(function (a, x) { return a + (+x || 0); }, 0) / rec.length * 100) : (s.m != null ? +s.m : null);
+      var st = Array.isArray(s.h) && s.h.length ? mState(s.h) : (n ? (s.st >= 3 ? 4 : s.st >= 2 ? 3 : s.st >= 1 ? 2 : 1) : 0);
+      rows.push({ id: id, en: skillName(id), short: shortName(id), sw: G[id] ? G[id].sw : '', stage: G[id] ? G[id].stage : 1, strand: G[id] ? G[id].strand : '', path: G[id] ? G[id].path : true, num: isNum(id), n: n, pct: n ? pct : null, state: st, last: +s.last || 0 });
+    });
+    var started = rows.filter(function (r) { return r.n > 0; });
+    var gaps = started.filter(function (r) { return r.n >= 4 && r.pct != null && r.pct < 70; }).sort(function (a, c) { return a.pct - c.pct; });
+    var tags = Object.keys(b.tags || {}).filter(function (t) { return t !== 'other' && b.tags[t] >= 2; }).map(function (t) { return { tag: t, n: b.tags[t], what: STUCK[t] || (GT[t] ? GT[t].toLowerCase() : t) }; }).sort(function (a, c) { return c.n - a.n; }).slice(0, 4);
+    var days = lastDays(14).map(function (d) { var h = b.hist[d.key] || {}; return { key: d.key, date: d.date, n: +h.n || 0, c: +h.c || 0, mins: Math.round((+h.t || 0) / 60) }; });
+    var week = days.slice(-7), wN = week.reduce(function (a, d) { return a + d.n; }, 0), wC = week.reduce(function (a, d) { return a + d.c; }, 0), wMin = week.reduce(function (a, d) { return a + d.mins; }, 0);
+    var activeDays = week.filter(function (d) { return d.n > 0; }).length;
+    var counts = [0, 0, 0, 0, 0]; rows.forEach(function (r) { counts[r.state]++; });
+    var here = 1; STAGES.forEach(function (sg) { if (rows.some(function (r) { return r.stage === sg.n && r.n > 0; })) here = sg.n; });
+    var next = rows.filter(function (r) { return r.state === 0 && G[r.id] && (G[r.id].pre || []).every(function (p) { var x = rows.filter(function (y) { return y.id === p; })[0]; return x && x.state >= 3; }); }).slice(0, 3);
+    var strong = started.filter(function (r) { return r.state >= 3; }).sort(function (a, c) { return c.state - a.state || (c.pct || 0) - (a.pct || 0); }).slice(0, 3);
+    /* growth: right answers per day (3-day average) over the whole history we have */
+    var allKeys = Object.keys(b.hist).filter(function (k) { return (b.hist[k] || {}).n > 0; }).sort(function (a, c) { return dnum(a) - dnum(c); }).slice(-30);
+    var trend = allKeys.map(function (k, i) { var win = allKeys.slice(Math.max(0, i - 2), i + 1), n = 0, c = 0; win.forEach(function (w) { n += b.hist[w].n || 0; c += b.hist[w].c || 0; }); return { key: k, pct: n ? Math.round(c / n * 100) : 0 }; });
+    var gain = Object.keys(b.gain || {}).map(function (id) { return gainOf(b, id); }).filter(Boolean);
+    return { rows: rows, started: started, gaps: gaps, tags: tags, days: days, wN: wN, wC: wC, wMin: wMin, activeDays: activeDays, counts: counts, here: here, next: next, strong: strong, trend: trend, gain: gain, cap: b.capMin || 15 };
+  }
+  function dnum(k) { var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) : 0; }
+  /* the same learning-gain sum as the app: the first 5 answers in a skill against the last 5 at least 2 days later */
+  function gainOf(b, id) {
+    var g = b.gain[id], s = b.skills[id]; if (!g || !Array.isArray(g.b) || g.b.length < 5 || !s || !Array.isArray(s.h)) return null;
+    var pre = g.b.reduce(function (a, x) { return a + x; }, 0) / 5, later = s.h.filter(function (x) { return dnum(x[0]) - dnum(g.d) >= 2; }).slice(-5);
+    if (later.length < 5) return null; var post = later.filter(function (x) { return x[1] && !x[2]; }).length / 5;
+    return { id: id, pre: Math.round(pre * 100), post: Math.round(post * 100) };
+  }
+
+  /* ---------------- pictures (all drawn here, no libraries) ---------------- */
+  function ring(pct, label) {
+    var r = 58, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, pct / 100));
+    return '<svg class="ring" viewBox="0 0 150 150" role="img" aria-label="' + esc(label) + '"><circle cx="75" cy="75" r="' + r + '" fill="rgba(255,248,236,.18)" stroke="rgba(255,248,236,.35)" stroke-width="14"/>' +
+      '<circle cx="75" cy="75" r="' + r + '" fill="none" stroke="#FFF8EC" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 75 75)"/>' +
+      '<text x="75" y="76" text-anchor="middle" font-size="36" font-weight="800" fill="#FFF8EC">' + Math.round(pct) + '%</text><text x="75" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#FFF8EC">of skills started</text></svg>';
+  }
+  function landscape() {
+    return '<svg class="land" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 Q60 52 120 66 T240 60 T400 64 V120 H0Z" fill="rgba(90,30,40,.35)"/><path d="M0 92 Q80 76 170 90 T400 86 V120 H0Z" fill="rgba(60,20,30,.45)"/>' +
+      '<g fill="rgba(50,15,25,.55)"><rect x="318" y="44" width="4" height="40"/><ellipse cx="320" cy="44" rx="30" ry="7"/><ellipse cx="312" cy="38" rx="16" ry="5"/><rect x="58" y="60" width="3" height="28"/><ellipse cx="60" cy="60" rx="20" ry="5"/></g></svg>';
+  }
+  function plant(n) {
+    var soil = '<ellipse cx="20" cy="35" rx="16" ry="4" fill="#B5462A" opacity=".55"/>';
+    if (n === 1) return '<svg viewBox="0 0 40 40" aria-hidden="true">' + soil + '<ellipse cx="20" cy="30" rx="6" ry="4.5" fill="#8C5A2B"/><path d="M20 26 q2-4 5-4" stroke="#2F7D4F" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    if (n === 2) return '<svg viewBox="0 0 40 40" aria-hidden="true">' + soil + '<path d="M20 34 V18" stroke="#2F7D4F" stroke-width="2.5" stroke-linecap="round"/><path d="M20 22 q-9-1-10-9 q8 0 10 9z M20 19 q8-1 10-8 q-8 0-10 8z" fill="#4FA36B"/></svg>';
+    if (n === 3) return '<svg viewBox="0 0 40 40" aria-hidden="true">' + soil + '<rect x="18" y="20" width="4" height="15" rx="1" fill="#8C5A2B"/><ellipse cx="20" cy="16" rx="14" ry="6" fill="#2F7D4F"/><ellipse cx="14" cy="12" rx="7" ry="4" fill="#4FA36B"/><ellipse cx="26" cy="12" rx="7" ry="4" fill="#4FA36B"/></svg>';
+    return '<svg viewBox="0 0 40 40" aria-hidden="true">' + soil + '<rect x="18" y="20" width="4" height="15" rx="1" fill="#8C5A2B"/><ellipse cx="20" cy="15" rx="15" ry="9" fill="#2F7D4F"/><circle cx="13" cy="15" r="3.4" fill="#F07A2A"/><circle cx="22" cy="11" r="3.4" fill="#F2B829"/><circle cx="27" cy="18" r="3.4" fill="#F07A2A"/></svg>';
+  }
+  var ICON = {
+    clock: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 7v5l3 2" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    egg: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3c4 0 7 6 7 10.5A7 7 0 0 1 5 13.5C5 9 8 3 12 3z" fill="#fff"/><path d="M6 13l2.5-2 2 2 2-2 2 2 2-2 2.4 2" stroke="#F2B829" stroke-width="1.6" fill="none"/></svg>',
+    cert: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="16" cy="16" r="3.6" fill="#fff"/><path d="M7 8.5h10M7 11.5h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+    star: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.9 9.4l6.3-.8z" fill="#fff"/></svg>',
+    map: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#fff" stroke-width="2"/></svg>',
+    bars: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    leaf: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 19c0-9 6-14 15-14-1 9-6 14-15 14z" fill="#fff"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fff"/></svg>',
+    up: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    book: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>',
+    web: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l8 6-3 10H7L4 9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>'
+  };
+  function ic(name, col) { return '<span class="ic" style="background:' + col + '">' + ICON[name] + '</span>'; }
+
+  function activityChart(days, cap) {
+    var W = 560, H = 210, L = 30, B = 34, T = 14, mx = Math.max(cap + 5, 20, Math.max.apply(null, days.map(function (d) { return d.mins; }))), bw = (W - L - 8) / days.length;
+    var y = function (v) { return T + (H - T - B) * (1 - v / mx); }, out = '';
+    [0, Math.round(mx / 2), mx].forEach(function (v) { out += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="13" text-anchor="end">' + v + '</text>'; });
+    days.forEach(function (d, i) {
+      var x = L + 4 + i * bw, h = (H - T - B) * d.mins / mx, met = d.mins >= cap, col = d.mins === 0 ? 'var(--line)' : met ? 'var(--leaf)' : 'var(--mango)';
+      out += '<rect x="' + (x + bw * .15).toFixed(1) + '" y="' + (y(d.mins) - (d.mins ? 0 : 3)).toFixed(1) + '" width="' + (bw * .7).toFixed(1) + '" height="' + Math.max(3, h).toFixed(1) + '" rx="6" fill="' + col + '"><title>' + esc(d.date.toDateString()) + ': ' + d.mins + ' minutes, ' + d.n + ' answers</title></rect>';
+      out += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 16) + '" font-size="13" text-anchor="middle" class="' + (i === days.length - 1 ? 'lbl' : '') + '">' + esc(dayName(d.date)) + '</text>';
+      if (i % 7 === 0 || i === days.length - 1) out += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 3) + '" font-size="12" text-anchor="middle">' + d.date.getDate() + '/' + (d.date.getMonth() + 1) + '</text>';
+    });
+    out += '<line x1="' + L + '" x2="' + W + '" y1="' + y(cap) + '" y2="' + y(cap) + '" stroke="var(--sky)" stroke-width="2" stroke-dasharray="6 5"/><text x="' + W + '" y="' + (y(cap) - 5) + '" font-size="13" text-anchor="end" fill="var(--sky)" font-weight="800">goal ' + cap + ' min</text>';
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Minutes on Somo each day for the last 14 days">' + out + '</svg>';
+  }
+  function answersChart(days) {
+    var W = 560, H = 210, L = 30, B = 34, T = 14, mx = Math.max(10, Math.max.apply(null, days.map(function (d) { return d.n; }))), bw = (W - L - 8) / days.length;
+    var y = function (v) { return T + (H - T - B) * (1 - v / mx); }, out = '';
+    [0, Math.round(mx / 2), mx].forEach(function (v) { out += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="13" text-anchor="end">' + v + '</text>'; });
+    days.forEach(function (d, i) {
+      var x = L + 4 + i * bw + bw * .15, w = bw * .7;
+      if (d.n) { out += '<rect x="' + x.toFixed(1) + '" y="' + y(d.n).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + ((H - T - B) * d.n / mx).toFixed(1) + '" rx="6" fill="var(--sun)" opacity=".55"/>'; out += '<rect x="' + x.toFixed(1) + '" y="' + y(d.c).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + ((H - T - B) * d.c / mx).toFixed(1) + '" rx="6" fill="var(--leaf)"><title>' + esc(d.date.toDateString()) + ': ' + d.c + ' right of ' + d.n + '</title></rect>'; }
+      else out += '<rect x="' + x.toFixed(1) + '" y="' + (y(0) - 3) + '" width="' + w.toFixed(1) + '" height="3" rx="1.5" fill="var(--line)"/>';
+      out += '<text x="' + (L + 4 + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 16) + '" font-size="13" text-anchor="middle">' + esc(dayName(d.date)) + '</text>';
+    });
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Answers each day: right first time and all answers">' + out + '</svg>' +
+      '<div class="legend"><span><i style="background:var(--leaf)"></i>Right first time</span><span><i style="background:var(--sun);opacity:.55"></i>All answers</span></div>';
+  }
+  function trendChart(trend) {
+    if (trend.length < 2) return '<p class="muted">The growth line appears after two days of learning.</p>';
+    var W = 560, H = 200, L = 34, R = 10, T = 14, B = 26, x = function (i) { return L + (W - L - R) * i / (trend.length - 1); }, y = function (v) { return T + (H - T - B) * (1 - v / 100); };
+    var pts = trend.map(function (p, i) { return x(i).toFixed(1) + ',' + y(p.pct).toFixed(1); }), out = '';
+    [0, 50, 100].forEach(function (v) { out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="13" text-anchor="end">' + v + '%</text>'; });
+    out += '<defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2F7D4F" stop-opacity=".35"/><stop offset="1" stop-color="#2F7D4F" stop-opacity="0"/></linearGradient></defs>';
+    out += '<path d="M' + x(0) + ',' + y(0) + ' L' + pts.join(' L') + ' L' + x(trend.length - 1) + ',' + y(0) + 'Z" fill="url(#tg)"/>';
+    out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--leaf)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    trend.forEach(function (p, i) { if (i === trend.length - 1 || i === 0) out += '<circle cx="' + x(i) + '" cy="' + y(p.pct) + '" r="5" fill="var(--paper)" stroke="var(--leaf)" stroke-width="3"/>'; });
+    var f = trend[0], l = trend[trend.length - 1];
+    out += '<text x="' + x(0) + '" y="' + (H - 6) + '" font-size="13">' + esc(f.key.split('-').slice(1).reverse().join('/')) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="13" text-anchor="end">' + esc(l.key.split('-').slice(1).reverse().join('/')) + '</text>';
+    out += '<text x="' + Math.min(x(trend.length - 1), W - R - 4) + '" y="' + (y(l.pct) - 10) + '" font-size="13" font-weight="800" text-anchor="end" class="lbl">' + l.pct + '%</text>';
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Right answers over time, a 3-day average: from ' + f.pct + ' to ' + l.pct + ' percent">' + out + '</svg>';
+  }
+  function radar(m) {
+    var strands = {}; m.started.forEach(function (r) { if (!r.strand) return; (strands[r.strand] = strands[r.strand] || []).push(r.pct || 0); });
+    var keys = Object.keys(strands); if (keys.length < 3) return '<p class="muted">This web fills in once your child has tried skills from three different areas.</p>';
+    var W = 340, cx = W / 2, cy = 150, R = 105, n = keys.length, pt = function (i, v) { var a = -Math.PI / 2 + 2 * Math.PI * i / n; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; }, out = '';
+    [.25, .5, .75, 1].forEach(function (f) { out += '<polygon points="' + keys.map(function (k, i) { return pt(i, f).join(','); }).join(' ') + '" fill="none" stroke="var(--line)" stroke-width="' + (f === 1 ? 2 : 1) + '"/>'; });
+    keys.forEach(function (k, i) { var p = pt(i, 1), q = pt(i, 1.2); out += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="var(--line)"/><text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '" font-size="13.5" text-anchor="' + (Math.abs(q[0] - cx) < 10 ? 'middle' : q[0] < cx ? 'end' : 'start') + '" class="lbl">' + esc(k) + '</text>'; });
+    var vals = keys.map(function (k) { var a = strands[k]; return a.reduce(function (s, x) { return s + x; }, 0) / a.length / 100; });
+    out += '<polygon points="' + vals.map(function (v, i) { return pt(i, Math.max(.04, v)).join(','); }).join(' ') + '" fill="rgba(240,122,42,.30)" stroke="var(--mango)" stroke-width="3" stroke-linejoin="round"/>';
+    vals.forEach(function (v, i) { var p = pt(i, Math.max(.04, v)); out += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4.5" fill="var(--mango)"><title>' + esc(keys[i]) + ': ' + Math.round(v * 100) + '%</title></circle>'; });
+    return '<svg class="chart" viewBox="-60 0 ' + (W + 120) + ' 300" role="img" aria-label="Strengths by area: ' + esc(keys.map(function (k, i) { return k + ' ' + Math.round(vals[i] * 100) + '%'; }).join(', ')) + '">' + out + '</svg>';
+  }
+  function skillBars(rows) {
+    if (!rows.length) return '<p class="muted">Nothing here yet.</p>';
+    return '<div role="list">' + rows.map(function (r) {
+      var p = r.pct == null ? 0 : r.pct;
+      return '<div role="listitem" style="display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:10px;align-items:center;margin:7px 0">' +
+        '<b style="font-size:.95rem;line-height:1.15;overflow:hidden;text-overflow:ellipsis">' + esc(r.short) + '</b>' +
+        '<div style="background:var(--soft);border-radius:999px;height:16px;overflow:hidden"><div class="bar-fill" style="height:100%;width:' + p + '%;border-radius:999px;background:' + SCOL[r.state] + '"></div></div>' +
+        '<span class="pill" style="background:' + SCOL[r.state] + ';color:' + (r.state === 1 ? '#2B1E17' : '#fff') + '">' + esc(STATE[r.state]) + (r.pct != null ? ' · ' + r.pct + '%' : '') + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function gainChart(gain) {
+    if (!gain.length) return '<p class="muted">Somo compares the first 5 answers in a skill with the last 5, at least 2 days later. The first result appears after a few days of practice.</p>';
+    var W = 520, L = 140, rh = 34, H = gain.length * rh + 26, x = function (v) { return L + (W - L - 20) * v / 100; }, out = '';
+    [0, 50, 100].forEach(function (v) { out += '<line x1="' + x(v) + '" x2="' + x(v) + '" y1="4" y2="' + (H - 20) + '" stroke="var(--line)"/><text x="' + x(v) + '" y="' + (H - 4) + '" font-size="13" text-anchor="middle">' + v + '%</text>'; });
+    gain.forEach(function (g, i) {
+      var yy = 18 + i * rh, up = g.post >= g.pre;
+      out += '<text x="' + (L - 10) + '" y="' + (yy + 4) + '" font-size="14" text-anchor="end" class="lbl">' + esc(shortName(g.id)) + '</text><line x1="' + x(g.pre) + '" x2="' + x(g.post) + '" y1="' + yy + '" y2="' + yy + '" stroke="' + (up ? 'var(--leaf)' : 'var(--mango)') + '" stroke-width="5" stroke-linecap="round"/>' +
+        '<circle cx="' + x(g.pre) + '" cy="' + yy + '" r="7" fill="var(--paper)" stroke="var(--muted)" stroke-width="3"><title>First answers: ' + g.pre + '%</title></circle><circle cx="' + x(g.post) + '" cy="' + yy + '" r="8" fill="' + (up ? 'var(--leaf)' : 'var(--mango)') + '"><title>Now: ' + g.post + '%</title></circle>';
+    });
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Learning gain per skill">' + out + '</svg><div class="legend"><span><i style="background:var(--paper);border:3px solid var(--muted)"></i>First 5 answers</span><span><i style="background:var(--leaf)"></i>Last 5 answers, 2+ days later</span></div>';
+  }
+
+  /* ---------------- the page ---------------- */
+  var kids = [], current = null, skillTab = 'num', actTab = 'mins';
+  function avatar(k) { return '<span class="av" style="background:' + (AVC[k.av] || '#C8503A') + '">' + esc((k.name || '?').charAt(0).toUpperCase()) + '</span>'; }
+  function renderKids() {
+    var nav = $('#kids');
+    nav.innerHTML = kids.map(function (k) { return '<button class="kid" data-kid="' + esc(k.uid) + '" aria-pressed="' + (current && current.uid === k.uid) + '">' + avatar(k) + '<span>' + esc(k.name) + '</span></button>'; }).join('') +
+      '<button class="kid add" id="addKid">+ Add a child from another phone</button>';
+  }
+  function render() {
+    renderKids();
+    var app = $('#app');
+    if (!current) { app.innerHTML = emptyHTML(); return; }
+    if (current.error) { app.innerHTML = '<div class="card"><h2>' + esc(current.name) + '</h2><p class="msg bad">Could not load this child: ' + esc(current.error) + '</p><div class="share"><button data-retry="1">Try again</button><button class="ghost" data-forget="' + esc(current.uid) + '">Remove from this list</button></div></div>'; return; }
+    var k = current, m = model(k), first = esc(k.name), startedPct = m.rows.length ? m.started.length / m.rows.length * 100 : 0;
+    var acc = m.wN ? Math.round(m.wC / m.wN * 100) : null;
+    var headline = m.wN ? first + ' answered ' + m.wN + ' questions this week and got ' + m.wC + ' right the first time.' : first + ' has not used Somo this week yet. A little every day works best.';
+    var sg = STAGES[m.here - 1];
+    var h = '';
+    h += '<section class="hero">' + landscape() + '<div class="in">' + ring(startedPct, first + ' has started ' + m.started.length + ' of ' + m.rows.length + ' skills') +
+      '<div><h1>Habari! Here is how ' + first + ' is learning</h1><p>' + esc(headline) + '</p><p>' + first + ' is in stage ' + sg.n + ', <b>' + sg.sw + '</b> (' + sg.en.toLowerCase() + '), with ' + esc(sg.friend) + '. ' +
+      esc([m.counts[4] ? m.counts[4] + ' skill' + (m.counts[4] > 1 ? 's' : '') + ' mastered' : '', m.counts[3] ? m.counts[3] + ' done alone' : ''].filter(Boolean).join(', ')) + (m.counts[3] + m.counts[4] ? '.' : '') + '</p>' +
+      '<p class="small" style="opacity:.9">' + (k.src === 'phone' ? 'Saved on this phone · updated ' + esc(ago(k.saved)) : 'From the family link · saved online ' + esc(ago(k.saved))) + '</p></div></div></section>';
+    h += '<section class="tiles" aria-label="This week">' +
+      tile('clock', 'var(--sky)', m.wMin, 'minutes this week') + tile('cal', 'var(--mango)', m.activeDays + '/7', 'days with learning') +
+      tile('check', 'var(--leaf)', acc == null ? '—' : acc + '%', 'right first time this week') + tile('star', 'var(--sun)', m.counts[3] + m.counts[4], 'skills done alone or mastered') +
+      tile('egg', 'var(--soil)', k.bits.eggs, 'surprise eggs cracked') + tile('cert', 'var(--rose)', k.bits.certs.length, 'certificates') + '</section>';
+
+    h += '<div class="grid">';
+    /* path map */
+    h += '<section class="card c12"><h2>' + ic('map', 'var(--leaf)') + 'Where ' + first + ' is on the path</h2><p class="lede">Four stages, like a mango tree growing. Each dot is a skill.</p><div class="stages">' +
+      STAGES.map(function (s) {
+        var rs = m.rows.filter(function (r) { return r.stage === s.n; }).sort(function (a, c) { return c.state - a.state; });
+        return '<div class="stage' + (s.n === m.here ? ' here' : '') + '">' + (s.n === m.here ? '<span class="here-tag">' + first + ' is here</span>' : '') + '<header>' + plant(s.n) + '<h3>' + s.n + ' · ' + esc(s.sw) + '<small>' + esc(s.en) + ' · ' + esc(s.friend) + '</small></h3></header><div class="chips">' +
+          rs.map(function (r) { return '<span class="chip" title="' + esc(r.en + ': ' + STATE[r.state]) + '"><i style="background:' + SCOL[r.state] + '"></i>' + esc(r.short) + '</span>'; }).join('') + '</div></div>';
+      }).join('') + '</div><div class="legend">' + STATE.map(function (s, i) { return '<span><i style="background:' + SCOL[i] + '"></i>' + esc(s) + '</span>'; }).join('') + '</div></section>';
+
+    /* gaps */
+    h += '<section class="card c7"><h2>' + ic('heart', 'var(--rose)') + 'Learning gaps, and what to try at home</h2><p class="lede">Skills ' + first + ' has practised but still finds hard. Somo gives extra help here by itself; a few minutes at home helps a lot.</p>' + gapsHTML(m, first) + '</section>';
+    /* strengths */
+    h += '<section class="card c5"><h2>' + ic('web', 'var(--mango)') + 'Strengths by area</h2><p class="lede">How often ' + first + ' gets each area right (the last answers in each skill).</p>' + radar(m) +
+      (m.strong.length ? '<p><b>Going well:</b> ' + m.strong.map(function (r) { return esc(r.short); }).join(', ') + '.</p>' : '') +
+      (m.next.length ? '<p><b>Coming next:</b> ' + m.next.map(function (r) { return esc(r.short); }).join(', ') + '.</p>' : '') + '</section>';
+
+    /* activity */
+    h += '<section class="card c7"><h2>' + ic('bars', 'var(--sky)') + 'The last two weeks</h2><p class="lede">Somo is made for about ' + m.cap + ' minutes a day. Green days met the goal.</p>' +
+      '<div class="seg" role="group" aria-label="Show"><button data-act="mins" aria-pressed="' + (actTab === 'mins') + '">Minutes</button><button data-act="ans" aria-pressed="' + (actTab === 'ans') + '">Answers</button></div>' +
+      (actTab === 'mins' ? activityChart(m.days, m.cap) : answersChart(m.days)) + '</section>';
+    /* growth */
+    h += '<section class="card c5"><h2>' + ic('up', 'var(--leaf)') + 'Growing over time</h2><p class="lede">Right answers each learning day (a 3-day average). New, harder skills can make it dip: that is normal.</p>' + trendChart(m.trend) + '</section>';
+
+    /* skills */
+    var list = m.rows.filter(function (r) { return r.num === (skillTab === 'num') && (r.n > 0 || r.path); }).sort(function (a, c) { return a.stage - c.stage || c.state - a.state; });
+    h += '<section class="card c7"><h2>' + ic('book', 'var(--soil)') + 'Every skill</h2><div class="seg" role="group" aria-label="Skills"><button data-sk="num" aria-pressed="' + (skillTab === 'num') + '">Numbers · Hesabu</button><button data-sk="lit" aria-pressed="' + (skillTab === 'lit') + '">Reading · Kusoma</button></div>' + skillBars(list) + '</section>';
+    /* gain */
+    h += '<section class="card c5"><h2>' + ic('leaf', 'var(--leaf)') + 'Learning gain</h2><p class="lede">First answers in a skill compared with answers 2 or more days later.</p>' + gainChart(m.gain) + '</section>';
+
+    /* story */
+    var n = k.bits.narr;
+    h += '<section class="card c7"><h2>' + ic('book', 'var(--sky)') + 'Progress story</h2>' + (n ? '<div class="story"><p>' + esc(n.en) + '</p>' + (n.sw ? '<p class="sw">' + esc(n.sw) + '</p>' : '') + '</div><p class="story-src">' + (n.src === 'AI' ? 'Written by Somo\'s AI from ' + first + '\'s answers' : 'Written by Somo from ' + first + '\'s answers') + (n.at ? ' · ' + esc(n.at) : '') + '</p>' : '<p class="muted">' + ruleStory(m, first) + '</p><p class="story-src">A longer story (in English and Kiswahili) appears after the Grown-ups corner opens "Progress story" in the app.</p>') + '</section>';
+    /* certificates */
+    var cs = k.bits.certs.slice().reverse();
+    h += '<section class="card c5"><h2>' + ic('cert', 'var(--rose)') + 'Certificates (' + cs.length + ')</h2>' + (cs.length ? '<div class="certs">' + cs.map(function (c) { return '<div class="cert"><svg class="medal" viewBox="0 0 36 36" aria-hidden="true"><path d="M12 22l-3 12 9-4 9 4-3-12" fill="#C42E6F"/><circle cx="18" cy="15" r="11" fill="#F2B829"/><circle cx="18" cy="15" r="7" fill="none" stroke="#FFF8EC" stroke-width="2"/></svg><div><b>' + esc(c.lesson) + '</b><span>' + (+c.right || 0) + ' of ' + (+c.total || 0) + ' right the first time · ' + esc(c.at ? new Date(c.at).toLocaleDateString() : '') + '</span></div></div>'; }).join('') + '</div>' : '<p class="muted">A certificate is given after every lesson.</p>') + '</section>';
+
+    /* share */
+    h += '<section class="card c12"><h2>' + ic('heart', 'var(--leaf)') + 'See this on another phone</h2>' + shareHTML(k) + '</section>';
+    h += '</div>';
+    app.innerHTML = h;
+  }
+  function tile(icn, col, v, label) { return '<div class="tile"><span class="ti" style="background:' + col + '">' + ICON[icn] + '</span><div><b>' + esc(v) + '</b><span>' + esc(label) + '</span></div></div>'; }
+  function gapsHTML(m, first) {
+    var out = '';
+    if (!m.gaps.length && !m.tags.length) out = '<div class="ok-note"><b>No learning gaps right now.</b> ' + (m.started.length ? 'Keep going: ' + first + ' is learning well.' : 'Gaps show here once ' + first + ' has practised a few skills.') + '<br><span class="muted">Hakuna mapengo ya kujifunza kwa sasa.</span></div>';
+    m.gaps.slice(0, 4).forEach(function (r) {
+      var a = ACT[r.id] || (G[r.id] && G[r.id].teach ? [String(G[r.id].teach[1] || '').replace(/^Together:\s*/i, '').replace(/^./, function (c) { return c.toUpperCase(); }) + '.', ''] : ['', '']);
+      out += '<div class="gapc"><h3><span>' + esc(r.en) + '</span><span class="pill" style="background:var(--rose)">' + r.pct + '% right lately</span></h3>' + (r.sw ? '<p class="sw">' + esc(r.sw) + '</p>' : '') +
+        (a[0] ? '<div class="try"><b>Try at home:</b> ' + esc(a[0]) + (a[1] ? '<br><span class="sw">' + esc(a[1]) + '</span>' : '') + '</div>' : '') + '</div>';
+    });
+    if (m.tags.length) out += '<div class="gapc" style="border-left-color:var(--mango)"><h3>Mistakes that come back</h3><p>' + first + ' is still learning:</p><ul style="margin:4px 0 0;padding-left:20px">' + m.tags.map(function (t) { return '<li>' + esc(t.what) + ' <span class="muted">(' + t.n + ' times)</span></li>'; }).join('') + '</ul></div>';
+    return '<div class="gaps">' + out + '</div>';
+  }
+  function ruleStory(m, first) {
+    if (!m.started.length) return first + ' is just getting started on Somo.';
+    var s = first + ' has started ' + m.started.length + ' skills';
+    if (m.strong.length) s += ', and is doing well with ' + m.strong.map(function (r) { return r.short.toLowerCase(); }).join(' and ');
+    s += '. '; if (m.gaps.length) s += first + ' is still learning ' + m.gaps.slice(0, 2).map(function (r) { return r.short.toLowerCase(); }).join(' and ') + '. ';
+    if (m.next.length) s += 'Next on the path: ' + m.next[0].short.toLowerCase() + '.';
+    return esc(s);
+  }
+  function shareHTML(k) {
+    if (k.src !== 'phone') return '<p class="muted">You are seeing ' + esc(k.name) + ' through a family link. Anyone with the link can see this page, so share it only with family.</p><button class="ghost small" data-forget="' + esc(k.uid) + '">Remove ' + esc(k.name) + ' from this phone</button>';
+    if (!k.token) return '<p class="muted">To see ' + esc(k.name) + '\'s progress on another phone, turn on online saving: in the app open Accounts, then Parent, and tick "Save progress online". Then come back here for the family link.</p>';
+    return '<p class="muted">Send this private link to another grown-up in the family (for example on WhatsApp). It shows these pictures only: it cannot change progress or chat. Share it only with family.</p><div class="share"><button data-copy="' + esc(k.uid) + '">Copy family link</button><span class="msg" id="copyMsg"></span></div>';
+  }
+  function emptyHTML() {
+    return '<div class="card empty"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="var(--soft)"/><ellipse cx="60" cy="98" rx="30" ry="6" fill="#B5462A" opacity=".4"/><rect x="56" y="58" width="8" height="40" rx="2" fill="#8C5A2B"/><ellipse cx="60" cy="50" rx="34" ry="20" fill="#2F7D4F"/><circle cx="46" cy="50" r="6" fill="#F07A2A"/><circle cx="66" cy="42" r="6" fill="#F2B829"/><circle cx="76" cy="56" r="6" fill="#F07A2A"/></svg>' +
+      '<h2 style="justify-content:center">No children yet</h2><p class="muted">Open this page on the phone your child uses for Somo, or add a child with a family link from their phone.</p><div class="share" style="justify-content:center"><a class="btn" href="../">Open the Somo app</a><button class="ghost" id="addKid2">Add with a family link</button></div></div>';
+  }
+
+  /* ---------------- loading ---------------- */
+  function linkFor(k) { return location.href.split('#')[0] + '#f=' + encodeURIComponent(k.token); }
+  function tokenFrom(s) { s = String(s || '').trim(); var m = /[#&?]f=([^&\s]+)/.exec(s); if (m) s = decodeURIComponent(m[1]); return /^[A-Za-z0-9_-]{16,64}$/.test(s) ? s : ''; }
+  function loadRemote(entry) {
+    var kid = { uid: 'f:' + entry.token, src: 'link', name: entry.name || 'Your child', av: entry.av || 'kuku', token: entry.token, bits: bitsFromSnaps([]), saved: 0, loading: true };
+    return fetchFamily(entry.token).then(function (d) {
+      kid.loading = false; kid.name = (d.child && d.child.first_name) || kid.name; kid.av = (d.child && d.child.avatar) || kid.av;
+      kid.bits = d.learn ? Object.assign(bitsFromSnaps([]), d.learn) : bitsFromSnaps(d.days); kid.saved = Date.parse(d.updated_at || (d.child && d.child.last_sync) || '') || 0;
+      var l = links(); l.forEach(function (x) { if (x.token === entry.token) { x.name = kid.name; x.av = kid.av; } }); saveLinks(l); return kid;
+    }).catch(function (e) { kid.loading = false; kid.error = e.message === 'link not found' ? 'this family link is not active any more' : e.message; return kid; });
+  }
+  function boot(pick) {
+    var dev = deviceKids(), devTokens = {}; dev.forEach(function (k) { if (k.token) devTokens[k.token] = 1; });
+    var rem = links().filter(function (x) { return !devTokens[x.token]; });
+    kids = dev.concat(rem.map(function (x) { return { uid: 'f:' + x.token, src: 'link', name: x.name || 'Loading…', av: x.av || 'kuku', token: x.token, bits: bitsFromSnaps([]), saved: 0, loading: true }; }));
+    current = kids.filter(function (k) { return k.uid === pick; })[0] || kids[0] || null; render();
+    rem.forEach(function (x) { loadRemote(x).then(function (k) { kids = kids.map(function (o) { return o.uid === k.uid ? k : o; }); if (current && current.uid === k.uid) current = k; render(); }); });
+  }
+  function addToken(t) { var l = links(); if (!l.some(function (x) { return x.token === t; })) { l.push({ token: t }); saveLinks(l); } boot('f:' + t); }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.kid) { current = kids.filter(function (k) { return k.uid === el.dataset.kid; })[0] || current; render(); window.scrollTo({ top: 0 }); return; }
+    if (el.dataset.sk) { skillTab = el.dataset.sk; render(); return; }
+    if (el.dataset.act) { actTab = el.dataset.act; render(); return; }
+    if (el.id === 'addKid' || el.id === 'addKid2') { $('#addIn').value = ''; $('#addMsg').textContent = ''; var dl = $('#addDlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); setTimeout(function () { $('#addIn').focus(); }, 50); return; }
+    if (el.id === 'addNo') { $('#addDlg').close(); return; }
+    if (el.id === 'addGo') { var t = tokenFrom($('#addIn').value); if (!t) { var mm = $('#addMsg'); mm.textContent = 'That is not a family link. Copy it again from the child\'s phone.'; mm.className = 'msg bad'; return; } $('#addDlg').close(); addToken(t); return; }
+    if (el.dataset.copy) { var k = kids.filter(function (x) { return x.uid === el.dataset.copy; })[0]; if (!k) return; var url = linkFor(k), msg = $('#copyMsg');
+      var done = function (ok) { if (msg) { msg.textContent = ok ? 'Copied! Paste it in a message to the other grown-up.' : url; msg.className = 'msg'; } };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); else done(false); return; }
+    if (el.dataset.forget) { var tok = el.dataset.forget.replace(/^f:/, ''); saveLinks(links().filter(function (x) { return x.token !== tok; })); boot(); return; }
+    if (el.dataset.retry) { boot(current && current.uid); return; }
+  });
+  $('#addIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#addGo').click(); });
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('kenyai-') === 0) boot(current && current.uid); });
+
+  var t0 = tokenFrom(location.hash);
+  if (t0) { history.replaceState(null, '', location.pathname + location.search); addToken(t0); } else boot();
+  window.__parent = { kids: function () { return kids; }, model: function () { return current ? model(current) : null; } };
+})();
+</script>
+</body>
+</html>

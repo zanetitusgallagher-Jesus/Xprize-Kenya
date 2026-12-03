@@ -12011,7 +12011,7 @@ function gainSummary() { const rows = Object.keys(TM().gain).map(id => ({ id, ..
     _sp(); const el = $('#parent'), h = el.querySelector('h3'); if (!h) return; const g = gainSummary(), cap = Math.max(5, Math.min(60, +(KY().capMin) || 15));
     const grows = g.rows.map(r => `<tr><td>${esc(SHORT[r.id] || r.id)}</td><td>${r.pre}%</td><td>${r.post == null ? '…' : r.post + '%'}</td><td>${r.gain == null ? 'waiting for answers 2+ days later' : (r.gain >= 0 ? '+' : '') + r.gain + ' points' + (r.gain >= 25 ? ' ✓' : '')}</td></tr>`).join('');
     h.insertAdjacentHTML('beforebegin', `<h3>Grown-ups corner</h3><p class="muted">For parents, carers and teachers. Children do not see these buttons.</p>
-      <p><button class="close" style="float:none" data-t="gstory">Progress story, gaps and plan (AI)</button> <button class="close" style="float:none" data-t="ggb">Guestbook and polls</button> <button class="close" style="float:none" data-t="gprev">Preview any lesson</button> <button class="close" style="float:none" data-t="gacc">Account and name</button></p>
+      <p><a class="close" style="float:none;display:inline-block;text-decoration:none" href="parent/" target="_top">Family view: charts and gaps</a> <button class="close" style="float:none" data-t="gstory">Progress story, gaps and plan (AI)</button> <button class="close" style="float:none" data-t="ggb">Guestbook and polls</button> <button class="close" style="float:none" data-t="gprev">Preview any lesson</button> <button class="close" style="float:none" data-t="gacc">Account and name</button></p>
       <p class="muted"><b>Time limit for the whole app:</b> ${cap} minutes a day (used today: ${Math.round(Day.used())}). <select id="tcap" aria-label="Minutes a day">${[10, 15, 20, 30].map(m => `<option value="${m}" ${m === cap ? 'selected' : ''}>${m} minutes</option>`).join('')}</select> <button class="close" style="float:none" data-t="gplus">5 more minutes today</button></p>
       <p class="muted"><b>Learning gain</b> (first 5 answers on a skill vs. 5 answers at least 2 days later, right with no help): ${g.avg == null ? 'not enough answers yet' : `average ${g.avg >= 0 ? '+' : ''}${g.avg} percentage points over ${g.done.length} skill${g.done.length === 1 ? '' : 's'}`}.</p>
       ${grows ? `<table><tr><th>Skill</th><th>Start</th><th>Later</th><th>Gain</th></tr>${grows}</table>` : ''}`);
@@ -12104,6 +12104,9 @@ body.tob #subs,body.tob #kidiFab{display:none!important}
   document.head.appendChild(el);
 }
 window.__team = { TM, Team, Onboard, Day, Mission, LookBack, StoryHL, MyTurn, Shards, gainOf, gainSummary, EGG_T, VOICE_ID };
+
+/* ---------------- parent view (Dec 2026): keep minutes per day in the history, so grown-ups see time over weeks ---------------- */
+{ const _tk = TimeCap.tick; TimeCap.tick = function () { const r = _tk.apply(this, arguments); try { const h = KY().hist, k = todayKey(), d = h[k] || (h[k] = { n: 0, c: 0, s: {} }); d.t = today().secs || 0; } catch (e) { } return r; }; }
 
 boot();
 

@@ -37,7 +37,7 @@ being the teacher.
 | **Teachers** | `somo4/` (Somo 4, the teacher view) | Log in with a PIN, see their students' progress and exactly what each child sees, chat with the class and with each child, set challenges, watch the leaderboard. |
 | **The admin** | `somo3/` (Somo 3, the admin view) | Add teachers (people or AI), put students with teachers by age, see every student's info and progress, see what any teacher or child sees. |
 
-There is no separate parent view: the teacher and the admin see progress. Grown-ups at home help the child set up
+Since Dec 3, 2026 there is a **family view** (`somo2/parent/`, from the Grown-ups corner): each child's progress, learning gaps and time in pictures, with things to try at home in English and Kiswahili. Another phone can follow a child with the private family link. The teacher and the admin still see progress too. Grown-ups at home help the child set up
 Somo and do the at-home activities together.
 
 ### What makes Somo different
