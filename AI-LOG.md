@@ -363,3 +363,16 @@
   - Canvas games stay upright, because they are drawn for a tall screen. The app switches back to wide when the game ends, and follows the phone when it is turned.
   - Offline cache bumped to `somo-shell-v7` so phones pick up the change.
   - Tested in a headless browser at 915×412 and 740×360 (sideways) and 412×915 (upright): home, lesson, skill page, video, a game, and turning the phone both ways. No page or console errors, no sideways scrolling.
+
+## Landscape home: menu bar on top, one thing at a time
+- **Date:** Dec 7, 2026
+- **Goal:** Make the sideways home screen neater, like Duolingo on a computer: a menu bar along the top, then scroll down to the map.
+- **Prompt:** "can you make arrange the things in such a way that its neater and less cluttered? like they just see one thing at a time? maybe you could just have a menu bar at the top of the screen so when people scroll down, they can see the map and start learning. like in duolingo when its on desktop"
+- **What Claude Did:**
+  - Sideways only (`landHome()`): a slim bar stays at the top while scrolling, with the logo, then Games, Stories, Tracing, Basket, Closet, Teacher, More and Finish (each a picture with a short name), then coins and the level.
+  - Below the bar, the first screen shows only Kuku's message, the big Continue button and today's plan, with a "My path" arrow.
+  - Scrolling down (or tapping the arrow) shows "My path": the Numbers/Reading switch and the map, centred.
+  - The bar holds the same buttons as before, so the unlock order is unchanged (a new child sees only Basket, Teacher, More and Finish).
+  - On smaller phones the bar is tighter and the level shows only its picture. Turning the phone redraws the home screen without Kuku speaking again.
+  - Offline cache bumped to `somo-shell-v8`.
+  - Tested in a headless browser at 915×412 and 667×375: every bar button opens its screen, Continue starts the lesson, turning the phone both ways, starting a game and coming back, and a new child. No page or console errors, no sideways scrolling.
