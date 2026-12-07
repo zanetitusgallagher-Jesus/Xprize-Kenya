@@ -350,3 +350,16 @@
   - The app now keeps minutes per day in its history, and the Grown-ups corner has a "Family view" button.
   - Note: on Nov 12 the team removed the parent view. This brings a family view back as its own page; the child's screens are unchanged.
   - Tested in a headless browser with two sample children on a desktop and a phone (Pixel 7): no page errors, no sideways scrolling.
+
+## Landscape layout (phone held sideways)
+- **Date:** Dec 7, 2026
+- **Goal:** Make the app itself work when the phone is turned sideways, instead of a narrow upright strip with dark bars.
+- **Prompt:** "Make a landscape for the actual app itself."
+- **What Claude Did:**
+  - When the phone is sideways and no canvas game is running, the stage becomes wide (360 units tall, as wide as the phone allows, up to 780). Everything is bigger and easier to read than the old strip.
+  - Home: buttons on the left, the path map on the right; the map scrolls on its own and stays in view.
+  - Lessons: the picture on the left; the friend's words, the answers and Next on the right.
+  - Other screens (skill page, welcome video, menus) stay one column, centred.
+  - Canvas games stay upright, because they are drawn for a tall screen. The app switches back to wide when the game ends, and follows the phone when it is turned.
+  - Offline cache bumped to `somo-shell-v7` so phones pick up the change.
+  - Tested in a headless browser at 915×412 and 740×360 (sideways) and 412×915 (upright): home, lesson, skill page, video, a game, and turning the phone both ways. No page or console errors, no sideways scrolling.

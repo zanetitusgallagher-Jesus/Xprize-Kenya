@@ -180,6 +180,17 @@ button:focus-visible{outline:calc(var(--u)*3) solid var(--sun);outline-offset:ca
 #parent .tag{display:inline-block;background:#FCE3C4;border-radius:6px;padding:0 calc(var(--u)*5);font-size:calc(var(--u)*12);font-weight:700}
 #parent .muted{color:var(--ink-soft)}
 #parent .warn{background:#F7D9CF;border-radius:calc(var(--u)*10);padding:calc(var(--u)*4) calc(var(--u)*10);font-weight:800}
+/* Landscape: when the phone is sideways and no canvas game is running, the stage is 640×360 units (class "land").
+   Home: the buttons on the left, the path map on the right (it scrolls on its own). Lessons: the picture on the left,
+   the friend, the answers and Next on the right. Other screens stay one column, centred. Canvas games stay upright. */
+#stage.land #screen>.scr{padding-left:calc((100% - var(--u)*440)/2);padding-right:calc((100% - var(--u)*440)/2);padding-bottom:calc(var(--u)*24)}
+#stage.land #screen>.scr.jr:not(.sheet){display:grid;grid-template-columns:minmax(0,1fr) calc(var(--u)*332);column-gap:calc(var(--u)*18);row-gap:calc(var(--u)*10);align-content:start;padding:calc(var(--u)*14) calc(var(--u)*14) calc(var(--u)*20)}
+#stage.land #screen>.scr.jr:not(.sheet)>*{grid-column:1}
+#stage.land #screen>.scr.jr:not(.sheet)>.map{grid-column:2;grid-row:1/span 30;align-self:start;position:sticky;top:0;height:calc(var(--u)*332)!important;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;border-radius:calc(var(--u)*18);background:rgba(0,0,0,.18);scrollbar-width:none}
+#stage.land #screen>.scr.jr:not(.sheet)>.map::-webkit-scrollbar{display:none}
+#stage.land #screen>.ls{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-auto-rows:min-content;column-gap:calc(var(--u)*14);row-gap:calc(var(--u)*10);align-content:start}
+#stage.land #screen>.ls>*{grid-column:2}
+#stage.land #screen>.ls>#jstage{grid-column:1;grid-row:1/span 30;align-self:stretch;height:calc(var(--u)*340);min-height:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 
@@ -1264,13 +1275,18 @@ function hideParent() { $('#parent').hidden = true; }
 const cv = $('#c'), ctx = cv.getContext('2d', { alpha: false });
 let SCALE = 1, DPR = 1;
 function resize() {
-  const wrap = $('#wrap'); const ww = wrap.clientWidth, wh = wrap.clientHeight; SCALE = Math.min(ww / W, wh / H); DPR = Math.min(2, window.devicePixelRatio || 1);
-  const st = $('#stage'); st.style.width = W * SCALE + 'px'; st.style.height = H * SCALE + 'px'; st.style.setProperty('--u', SCALE + 'px');
-  cv.width = Math.round(W * SCALE * DPR); cv.height = Math.round(H * SCALE * DPR); ctx.setTransform(SCALE * DPR, 0, 0, SCALE * DPR, 0, 0); ctx._f = '';
+  const wrap = $('#wrap'); const ww = wrap.clientWidth, wh = wrap.clientHeight; LAND = wantLand(); const SH = LAND ? W : H, SW = LAND ? Math.round(Math.min(780, Math.max(560, ww / wh * SH))) : W;
+  SCALE = Math.min(ww / SW, wh / SH); DPR = Math.min(2, window.devicePixelRatio || 1);
+  const st = $('#stage'); st.classList.toggle('land', LAND); st.style.width = SW * SCALE + 'px'; st.style.height = SH * SCALE + 'px'; st.style.setProperty('--u', SCALE + 'px');
+  cv.width = Math.round(SW * SCALE * DPR); cv.height = Math.round(SH * SCALE * DPR); ctx.setTransform(SCALE * DPR, 0, 0, SCALE * DPR, (SW - W) / 2 * SCALE * DPR, 0); ctx._f = '';
 }
+/* sideways phone, and nothing is drawn on the canvas game field: use the wide stage */
+let LAND = false;
+function wantLand() { return window.innerWidth > window.innerHeight * 1.15 && !Round.game && !App.attract; }
 let last = 0, fpsN = 0, fpsT = 0; window.__fps = 0;
 function frame(ts) {
   requestAnimationFrame(frame); const dt = Math.min(1 / 30, (ts - last) / 1000 || 0); last = ts;
+  if (wantLand() !== LAND) resize();
   fpsN++; fpsT += dt; if (fpsT >= 1) { window.__fps = fpsN; fpsN = 0; fpsT = 0; }
   const g = Round.game || App.attract;
   ctx.save();
@@ -1280,7 +1296,7 @@ function frame(ts) {
     if (Round.game && Round.game.timeFrac) HUD.time(Round.game.timeFrac()); else HUD.time(Round.t / Round.dur);
   } else if (App.state === 'countdown' && g) { g.update(dt * .0001, true); Juice.update(dt); }
   else if (g && g.attract) { g.attract(dt); }
-  if (g) g.render(ctx); else { ctx.fillStyle = '#1A110C'; ctx.fillRect(0, 0, W, H); }
+  if (g) g.render(ctx); else { ctx.fillStyle = '#1A110C'; ctx.fillRect(-W, -H, W * 3, H * 3); }
   Juice.draw(ctx);
   ctx.restore();
 }
